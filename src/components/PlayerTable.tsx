@@ -1,17 +1,21 @@
-import React, { useContext, useState } from "react";
+import React, { useContext } from "react";
 import { Button, Table } from "react-bootstrap";
-import { userdate } from "../Context/Context.tsx";
 import { Icon } from "@iconify/react";
 
-const PlayerTable = ({ handleShowPlayer, playerDatas, playerDataList, setPlayerDatas }) => {
-    console.log(playerDatas);
-    const { pricingCost } = useContext(userdate);
-
+const PlayerTable = ({ handleShowPlayer, playerDatas, setPlayerDatas, setPlayerEditData, setEdit }) => {
+    console.log("playerDatas:", playerDatas);
     const handleDeletePlayer = (index: number) => {
         const updatedPlayerDatas = [...playerDatas];
         updatedPlayerDatas.splice(index, 1);
         setPlayerDatas(updatedPlayerDatas);
     };
+
+    const handleEditPlayer = (index: any) => {
+        handleShowPlayer();
+        setPlayerEditData(playerDatas);
+        setEdit({ check: true, index: index }); 
+    };
+    
 
     return (
         <div>
@@ -28,22 +32,22 @@ const PlayerTable = ({ handleShowPlayer, playerDatas, playerDataList, setPlayerD
                     </tr>
                 </thead>
                 <tbody>
-                    {Array.isArray(playerDatas) && playerDatas.map((player, index) => {
+                    {Array.isArray(playerDatas ) && playerDatas.map((player, index) => {
                         return (
                             <tr key={index}>
                                 <td>{index + 1}</td>
-                                <td>{player.FirstName}</td>
+                                <td>{player.FirstName} </td>
                                 <td>{player.LastName}</td>
                                 <td>{player.facility}</td>
                                 <td>{player.pricingRule}</td>
-                                <td>{pricingCost}</td>
+                                <td>{player.cost}</td>
                                 <td>
                                     <div>
-                                        <Button variant="warning" onClick={() => handleShowPlayer()}>
+                                        <Button variant="warning" onClick={() => handleEditPlayer(index)}>
                                             <span><Icon icon="line-md:edit" /></span>
                                         </Button>
                                     </div>
-                                    <div>
+                                    <div className="mt-2">
                                         <Button variant="danger" onClick={() => handleDeletePlayer(index)}>
                                             <span><Icon icon="mdi:bin" /></span>
                                         </Button>
@@ -57,4 +61,5 @@ const PlayerTable = ({ handleShowPlayer, playerDatas, playerDataList, setPlayerD
         </div>
     )
 };
+
 export default PlayerTable;

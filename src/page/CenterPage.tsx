@@ -10,7 +10,7 @@ const CenterPage: React.FC = () => {
     const [useid, setUseId] = useState("");
     const [showContent, setShowContent] = useState<string>("");
     const [idValue, setIdValue] = useState([]);
-      const centerids = localStorage.getItem("CurrentCenterId");
+    const centerids = localStorage.getItem("CurrentCenterId");
     const account = async () => {
         try {
             const response = await axios.get(`${baseurl}/api/account`);
@@ -35,10 +35,7 @@ const CenterPage: React.FC = () => {
                 setCenterData(response.data);
                 setShowContent(true);
                 const organizationIds = response.data.map((item: { organization: { id: number; }; }) => item.organization.id);
-                // console.log(organizationIds);
                 setIdValue(organizationIds);
-                console.log(idValue);
-
             } catch (error) {
                 console.log('Error fetching data:', error);
             }
@@ -49,77 +46,32 @@ const CenterPage: React.FC = () => {
         fetchCenterData();
     }, [useid]);
     const handleClick = (id: string) => {
-        console.log("Clicked on id:", id);
         localStorage.setItem("CurrentCenterId", id);
         Navigate("/reservation")
     };
     if (!showContent) {
         return (
             <div>
-                <Row >
+                <Row>
                     <Col xs={12} className=' mt-3'>
                         <div className="d-flex justify-content-between">
-                            <Card style={{ width: '18rem' }}>
-                                <Placeholder as={Card.Text} animation="glow">
-                                    <Placeholder xs={12} size="lg" />
-                                </Placeholder>
-                                <Card.Body>
-                                    <Placeholder as={Card.Title} animation="glow">
-                                        <Placeholder xs={6} />
-                                    </Placeholder>
+                            {[...Array(4)].map((_, index) => (
+                                <Card key={index} style={{ width: '18rem' }}>
                                     <Placeholder as={Card.Text} animation="glow">
-                                        <Placeholder xs={7} /> <Placeholder xs={4} /> <Placeholder xs={4} />{' '}
-                                        <Placeholder xs={6} /> <Placeholder xs={8} />
+                                        <Placeholder xs={12} size="lg" />
                                     </Placeholder>
-                                    <Placeholder.Button variant="primary" xs={6} />
-                                </Card.Body>
-                            </Card>
-                            <Card style={{ width: '18rem' }}>
-                                <Placeholder as={Card.Text} animation="glow">
-                                    <Placeholder xs={12} size="lg" />
-                                </Placeholder>
-                                <Card.Body>
-                                    <Placeholder as={Card.Title} animation="glow">
-                                        <Placeholder xs={6} />
-                                    </Placeholder>
-                                    <Placeholder as={Card.Text} animation="glow">
-                                        <Placeholder xs={7} /> <Placeholder xs={4} /> <Placeholder xs={4} />{' '}
-                                        <Placeholder xs={6} /> <Placeholder xs={8} />
-                                    </Placeholder>
-                                    <Placeholder.Button variant="primary" xs={6} />
-                                </Card.Body>
-                            </Card>
-                            <Card style={{ width: '18rem' }}>
-                                <Placeholder as={Card.Text} animation="glow">
-                                    <Placeholder xs={12} size="lg" />
-                                </Placeholder>
-                                <Card.Body>
-                                    <Placeholder as={Card.Title} animation="glow">
-                                        <Placeholder xs={6} />
-                                    </Placeholder>
-                                    <Placeholder as={Card.Text} animation="glow">
-                                        <Placeholder xs={7} /> <Placeholder xs={4} /> <Placeholder xs={4} />{' '}
-                                        <Placeholder xs={6} /> <Placeholder xs={8} />
-                                    </Placeholder>
-                                    <Placeholder.Button variant="primary" xs={6} />
-                                </Card.Body>
-                            </Card>
-                            <Card style={{ width: '18rem' }}>
-                                <Placeholder as={Card.Text} animation="glow">
-                                    <Placeholder xs={12} size="lg" />
-
-                                </Placeholder>
-                                <Card.Body>
-                                    <Placeholder as={Card.Title} animation="glow">
-                                        <Placeholder xs={6} />
-                                    </Placeholder>
-                                    <Placeholder as={Card.Text} animation="glow">
-                                        <Placeholder xs={7} /> <Placeholder xs={4} /> <Placeholder xs={4} />{' '}
-                                        <Placeholder xs={6} /> <Placeholder xs={8} />
-                                    </Placeholder>
-                                    <Placeholder.Button variant="primary" xs={6} />
-                                </Card.Body>
-                            </Card>
+                                    <Card.Body>
+                                        <Placeholder as={Card.Title} animation="glow">
+                                            <Placeholder xs={6} />
+                                        </Placeholder>
+                                        <Placeholder as={Card.Text} animation="glow">
+                                            <Placeholder xs={7} /> <Placeholder xs={4} /> <Placeholder xs={4} />{' '}
+                                            <Placeholder xs={6} /> <Placeholder xs={8} />
+                                        </Placeholder>
+                                        <Placeholder.Button variant="primary" xs={6} />
+                                    </Card.Body>
+                                </Card>
+                            ))}
                         </div>
                     </Col>
                 </Row>
@@ -148,7 +100,9 @@ const CenterPage: React.FC = () => {
                                                 />
 
                                             ) : (
-                                                <div className="cardimage"></div>
+                                                <div className="cardimage">
+                                                    <p className="text-white fs-6 fw-medium ps-2 p-5 ">{center.title}</p>
+                                                </div>
                                             )}
                                             <Card.Text className="fw-medium Cardtext cardBody  p-2" onClick={() => handleClick(center.id)}>
                                                 <div>

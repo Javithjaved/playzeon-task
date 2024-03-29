@@ -35,7 +35,7 @@ body{
     color: red;
 }
 .cardimage{
-    background-color: rgba(128, 128, 128, 0.333);
+    background-color: rgb(127,127,127);
     height: 100px;
     cursor: pointer ;
 }
@@ -81,3 +81,13 @@ body{
     right: 0;
     transform: translateX(3) !important;
 }
+.rbc-header{
+    background-color: red;
+    color: white;
+}
+.offcanvas-header{
+    background-color: rgb(237,238,240);
+}
+/* .Offcanvas-body_{
+    width: 90vh;
+} */

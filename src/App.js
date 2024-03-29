@@ -9,11 +9,10 @@ import { Col, Container, Row } from 'react-bootstrap';
 import SideBar from './components/SideBar.tsx';
 import Reservation from './page/Reservation.tsx';
 import PrivateRoutes from './components/PrivateRoutes.tsx';
-import ReservationTable from '../src/components/Table.tsx';
-import BookingDetails from './page/BookingDetails.tsx';
 import { userdate } from "../src/Context/Context.tsx";
-import PlayerTable from './components/PlayerTable.tsx';
 import ErrorPage from './components/ErrorPage.jsx';
+import { boolean } from 'yup';
+import YourFormComponent from './components/demo.jsx';
 function App() {
   const routesWithoutHeaderAndSidebar = ['/'];
   const shouldHideHeaderAndSidebar = routesWithoutHeaderAndSidebar.includes(window.location.pathname);
@@ -25,6 +24,13 @@ function App() {
   const [timeset, settimeSet] = useState("");
   const [showSelect, setShowSelect] = useState(true);
   const [isSignedIn, setIsSignedIn] = useState(localStorage.getItem("IsSigedIn Status") === "true");
+  const [showDataCalendar,setShowDataCalendar]=useState(false);
+  const handleShowCalendardata=()=>{
+    setShowDataCalendar(true);
+  }
+  const handleCloseCalendardata=()=>{
+    setShowDataCalendar(false);
+  }
   useEffect(() => {
     localStorage.setItem("IsSigedIn Status", isSignedIn);
   }, [isSignedIn]);
@@ -32,8 +38,8 @@ function App() {
     FirstName: "",
     LastName: "",
   })
-  const titelName = "Edit";
-  const addTitelName = "Add";
+  const titleName = "Edit";
+  const addTitleName = "Add";
   const [playerShow, setPlayerShow] = useState(false);
   const handleShowPlayer = () => {
     setPlayerShow(true);
@@ -52,6 +58,9 @@ function App() {
     EmailAddress: '',
     facility: '',
     pricingRule: '',
+    CostPricing: "",
+    facilityId: "",
+    pricingRuleId:"",
   });
   const [playerDataList, setPlayerDataList] = useState({
     FirstName: '',
@@ -59,14 +68,16 @@ function App() {
     facility: '',
     pricingRule: '',
     pricingCost: '',
+    cost: "",
     isNameDisclosureChecked: false,
-    dis: 'Name not disclosed'
+    dis: 'Name not disclosed',
+    sameAsPrimary : false,
   })
+  console.log(playerDataList);
   const [playerDatas, setPlayerDatas] = useState([]);
-
   return (
     <>
-      <userdate.Provider value={{ playerData, setPlayerData, setFacilitylist, facilitylist, pricingRule, setPricingRule, pricingCost, setPricingCost, playerAllData, setPlayerAllData, costPricingValues, setCostPricingValues }}>
+      <userdate.Provider value={{ playerData, setPlayerData, setFacilitylist, facilitylist, pricingRule, setPricingRule, pricingCost, setPricingCost, costPricingValues, setCostPricingValues }}>
         <Container fluid className='p-0 '>
           <BrowserRouter>
             {!shouldHideHeaderAndSidebar && <Header isSignedIn={isSignedIn} setIsSignedIn={setIsSignedIn} />}
@@ -79,8 +90,9 @@ function App() {
                     <CenterPage isSignedIn={isSignedIn} setIsSignedIn={setIsSignedIn} />
                   </PrivateRoutes>} />
                   <Route path='/reservation' element={<PrivateRoutes isSignedIn={isSignedIn} setIsSignedIn={setIsSignedIn}>
-                    <Reservation data={data} playerData={playerData} setPlayerData={setPlayerData} setData={setData} bookingType={bookingType} setBookingType={setBookingType} showFrequency={showFrequency} setShowFrequency={setShowFrequency} timevalue={timevalue} setTimeValue={setTimeValue} settimeSet={settimeSet} timeset={timeset} showSelect={showSelect} setShowSelect={setShowSelect} isSignedIn={isSignedIn} setIsSignedIn={setIsSignedIn} playerShow={playerShow} handleShowPlayer={handleShowPlayer} handleClosePlayer={handleClosePlayer} titelName={titelName} addTitelName={addTitelName} playerDatas={playerDatas} setPlayerDatas={setPlayerDatas} setPlayerDataList={setPlayerDataList} playerDataList={playerDataList} playerAllData={playerAllData} setPlayerAllData={setPlayerAllData} costPricingValues={costPricingValues} setCostPricingValues={setCostPricingValues} />
+                    <Reservation data={data} handleShowCalendardata={handleShowCalendardata} handleCloseCalendardata={handleCloseCalendardata} showDataCalendar={showDataCalendar} setShowDataCalendar={setShowDataCalendar} playerData={playerData} setPlayerData={setPlayerData} setData={setData} bookingType={bookingType} setBookingType={setBookingType} showFrequency={showFrequency} setShowFrequency={setShowFrequency} timevalue={timevalue} setTimeValue={setTimeValue} settimeSet={settimeSet} timeset={timeset} showSelect={showSelect} setShowSelect={setShowSelect} isSignedIn={isSignedIn} setIsSignedIn={setIsSignedIn} playerShow={playerShow} handleShowPlayer={handleShowPlayer} handleClosePlayer={handleClosePlayer} titleName={titleName} addTitleName={addTitleName} playerDatas={playerDatas} setPlayerDatas={setPlayerDatas} setPlayerDataList={setPlayerDataList} playerDataList={playerDataList} playerAllData={playerAllData} setPlayerAllData={setPlayerAllData} costPricingValues={costPricingValues} setCostPricingValues={setCostPricingValues} />
                   </PrivateRoutes>} />
+                  {/* <Route path='/demo' element={<YourFormComponent />}></Route> */}
                   <Route path='*' element={<ErrorPage />} />
                 </Routes>
               </Col>
