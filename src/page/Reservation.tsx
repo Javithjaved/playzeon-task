@@ -14,7 +14,6 @@ import { userdate } from "../Context/Context.tsx";
 import * as formik from 'formik';
 import * as yup from 'yup';
 import swal from 'sweetalert';
-import { useNavigate } from "react-router-dom";
 
 interface userData {
     data: string;
@@ -31,8 +30,6 @@ interface userData {
     setShowSelect: React.Dispatch<React.SetStateAction<string>>;
     playerData: string;
     setPlayerData: React.Dispatch<React.SetStateAction<string>>;
-    titleName: string;
-    addTitleName: string;
     playerDatas: any;
     setPlayerDatas: React.Dispatch<React.SetStateAction<any>>;
     playerDataList: object;
@@ -83,14 +80,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
         check: false,
         index: "",
     })
-    const [primaryValues, setPrimaryValues] = useState({
-        facility: '',
-        pricingRule: ''
-    });
-    const handleSameAsPrimaryClick = (e: { target: { sameAsPrimary: Boolean; }; }) => {
-        const isChecked1 = e.target.checked;
-        setPlayerDataList({ ...playerDataList, sameAsPrimary: isChecked1 });
-    };
+
 
     const searchApiAllCourt = "77552,97557,79351,113257,79352,123901,69455";
     const formattedStartDate = timevalue.startdate && data.starttime ? moment(`${timevalue.startdate} ${data.starttime}`).format("MMMM D, YYYY h:mm A") : "";
@@ -177,8 +167,6 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                 cost: pricingCost
             };
             setPlayerDatas(updatedPlayerDatas);
-
-            // Update other state variables as needed
             setPlayerSuccessfully(true);
         }
     };
@@ -190,11 +178,23 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
     const handleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
         setData({ ...data, [e.target.name]: e.target.value });
     }
-    const SearchApiStartdate = data.date;
-    const currentDate = moment.utc();
-    const EndNextdate = moment.utc().add(1, 'day');
-    const SearchApistartDate = currentDate.format();
-    const EndOfCurrentDate = EndNextdate.format();
+    const givenDate = moment(`${new Date(data.date)}`);
+    let SearchApiStartDate;
+    if (givenDate) {
+        SearchApiStartDate = moment.utc(givenDate);
+    } else {
+        SearchApiStartDate = moment.utc();
+    }
+
+    const givenTime = moment.utc(givenDate).format('HH:mm:ss');
+    const EndOfCurrentDate = moment.utc(SearchApiStartDate).add(1, 'day');
+    const combinedDateTime = moment.utc(SearchApiStartDate).set({
+        'hour': moment.utc(givenTime).hour(),
+        'minute': moment.utc(givenTime).minute(),
+        'second': moment.utc(givenTime).second()
+    });
+    const SearchApiStartDateFormatted = combinedDateTime.format();
+    const EndOfCurrentDateFormatted = EndOfCurrentDate.format();
     const handleBookingTypeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setBookingType(e.target.value);
         if (e.target.value === "false") {
@@ -417,11 +417,10 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
             .catch(err => { console.log(err); });
     }
     const SearchApi = () => {
-        axios.get(`${baseurl}/api/v1/reservations?centerId.equals=${centerids}&start.greaterThanOrEqual=${SearchApistartDate}&end.lessThanOrEqual=${EndOfCurrentDate}&Id.in=${Facilitie === "AllCourt" ? searchApiAllCourt : Facilitie}`)
+        axios.get(`${baseurl}/api/v1/reservations?centerId.equals=${centerids}&start.greaterThanOrEqual=${SearchApiStartDateFormatted}&end.lessThanOrEqual=${EndOfCurrentDateFormatted}&Id.in=${Facilitie === "AllCourt" ? searchApiAllCourt : Facilitie}`)
             .then(res => {
                 const searchApires = res.data.myresources;
                 const searchEvents = res.data.events;
-
                 setEventDataList(searchApires);
                 if (Array.isArray(searchEvents)) {
                     const eventdata = searchEvents.map(eventItem => {
@@ -529,7 +528,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                 })
                     .then(res => {
                         console.log(res);
-                        // window.location.href = "/reservation";
+                        window.location.href = "/reservation";
                     })
                     .catch(err => {
                         console.log(err);
@@ -613,7 +612,6 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                             resources={eventsDatalist}
                                             events={events}
                                             popup
-                                            // onShowMore={onShowMore}
                                             onSelectEvent={handleEventClick}
                                         />
                                     </div>
@@ -622,64 +620,66 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                             <div>
                                 <Offcanvas className="w-50" show={showDataCalendar} onHide={handleCloseCalendardata} placement="end" >
                                     <Offcanvas.Header closeButton>
-                                        <Offcanvas.Title>Offcanvas</Offcanvas.Title>
+                                        <Offcanvas.Title>
+                                            Booking preview</Offcanvas.Title>
                                     </Offcanvas.Header>
                                     <Offcanvas.Body>
                                         <Container>
                                             <Row>
                                                 <Col>
-                                                    <Form.Label>First Name</Form.Label>
-                                                    <p>{calendarValue.firstName}</p>
+                                                    <Form.Label className="fs-5 text-secondary">First Name</Form.Label>
+                                                    <p className="fw-medium  fs-5">{calendarValue.firstName}</p>
                                                 </Col>
                                                 <Col>
-                                                    <Form.Label>last Name</Form.Label>
-                                                    <p>{calendarValue.lastName}</p>
-                                                </Col>
-                                            </Row>
-                                            <Row>
-                                                <Col>
-                                                    <Form.Label>Payment method</Form.Label>
-                                                    <p>{calendarValue.bookingStatus}</p>
-                                                </Col>
-                                                <Col>
-                                                    <Form.Label>Rate per session</Form.Label>
-                                                    <p>{calendarValue.ratePerSession}</p>
+                                                    <Form.Label className="fs-5 text-secondary">last Name</Form.Label>
+                                                    <p className="fw-medium  fs-5">{calendarValue.lastName}</p>
                                                 </Col>
                                             </Row>
                                             <Row>
                                                 <Col>
-                                                    <Form.Label>Start time</Form.Label>
-                                                    <p>{calendarValue.startTime}</p>
+                                                    <Form.Label className="fs-5 text-secondary">Payment method</Form.Label>
+                                                    <p className="fw-medium  fs-5">{calendarValue.bookingStatus}</p>
                                                 </Col>
                                                 <Col>
-                                                    <Form.Label>End time</Form.Label>
-                                                    <p>{calendarValue.endTime}</p>
-                                                </Col>
-                                            </Row>
-                                            <Row>
-                                                <Col>
-                                                    <Form.Label>Total price</Form.Label>
-                                                    <p>{calendarValue.total}</p>
-                                                </Col>
-                                                <Col>
-                                                    <Form.Label>Created at</Form.Label>
-                                                    <p>{calendarValue.createdAt}</p>
+                                                    <Form.Label className="fs-5 text-secondary">Rate per session</Form.Label>
+                                                    <p className="fw-medium  fs-5">{calendarValue.ratePerSession}</p>
                                                 </Col>
                                             </Row>
                                             <Row>
                                                 <Col>
-                                                    <Form.Label>Reservation number</Form.Label>
-                                                    <p>{calendarValue.reservationNumber}</p>
+                                                    <Form.Label className="fs-5 text-secondary">Start time</Form.Label>
+                                                    {/* <p className="fw-medium  fs-5">{calendarValue.startTime}</p> */}
+                                                    <p className="fw-medium  fs-5">{moment(`${calendarValue.startTime}`).format('MMMM Do YYYY, h:mm a')}</p>
                                                 </Col>
                                                 <Col>
-                                                    <Form.Label>Booking status</Form.Label>
-                                                    <p>{calendarValue.bookingSource}</p>
+                                                    <Form.Label className="fs-5 text-secondary">End time</Form.Label>
+                                                    <p className="fw-medium  fs-5">{moment(`${calendarValue.endTime}`).format('MMMM Do YYYY, h:mm a')}</p>
                                                 </Col>
                                             </Row>
                                             <Row>
                                                 <Col>
-                                                    <Form.Label>Facility</Form.Label>
-                                                    <p>{calendarValue.title}</p>
+                                                    <Form.Label className="fs-5 text-secondary">Total price</Form.Label>
+                                                    <p className="fw-medium  fs-5">{calendarValue.total}</p>
+                                                </Col>
+                                                <Col>
+                                                    <Form.Label className="fs-5 text-secondary">Created at</Form.Label>
+                                                    <p className="fw-medium  fs-5">{calendarValue.createdAt}</p>
+                                                </Col>
+                                            </Row>
+                                            <Row>
+                                                <Col>
+                                                    <Form.Label className="fs-5 text-secondary">Reservation number</Form.Label>
+                                                    <p className="fw-medium  fs-5">{calendarValue.reservationNumber}</p>
+                                                </Col>
+                                                <Col>
+                                                    <Form.Label className="fs-5 text-secondary">Booking status</Form.Label>
+                                                    <p className="fw-medium  fs-5">{calendarValue.bookingSource}</p>
+                                                </Col>
+                                            </Row>
+                                            <Row>
+                                                <Col>
+                                                    <Form.Label className="fs-5 text-secondary">Facility</Form.Label>
+                                                    <p className="fw-medium fs-5">{calendarValue.title}</p>
                                                 </Col>
                                             </Row>
                                         </Container>
@@ -954,9 +954,9 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                     <div>
                                                         {/* {addPlayers && */}
                                                         <>
-                                                            <div className="mt-5">
+                                                            {/* <div className="mt-5">
                                                                 <Button variant="danger" onClick={handleShowPlayer}>Add Player</Button>
-                                                            </div>
+                                                            </div> */}
                                                         </>
                                                         {/* } */}
                                                     </div>
@@ -1108,7 +1108,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                                                 type="radio"
                                                                                 name="pricingRule"
                                                                                 value={rule.pricingRule.ruleName}
-                                                                                onChange={(e) => { handleChangeRule(e, rule); setFieldValue("pricingRuleId", rule.pricingRule.id) }}
+                                                                                onChange={(e) => { handleChangeRule(e, rule); setFieldValue("pricingRuleId", rule.pricingRule.id);setFieldValue("cost",rule.pricingRule.cost)}}
                                                                                 checked={values.pricingRule === rule.pricingRule.ruleName}
                                                                                 onClick={handleChange}
                                                                                 isInvalid={!!errors.pricingRule && touched.pricingRule}
@@ -1117,7 +1117,6 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                                             <label>
                                                                                 {rule.pricingRule.ruleName}
                                                                             </label>
-
                                                                         </div>
                                                                     ))}
                                                                 </div>
@@ -1201,41 +1200,6 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                             </div>
                                                         </div>
                                                     </Col>
-                                                    {/* <Col xs={4}>
-                                                    <p className="fs-2 text-center">Mode of Payment</p>
-                                                    <div className="border p-3">
-                                                        <div className="border d-flex align-items-center justify-content-between p-2 mb-4">
-                                                            <div className="  d-flex align-items-center ">
-                                                                <Icon icon="mingcute:bank-card-line" className=" fs-1" />
-                                                                <span className=" px-2 fs-5">Card Payment</span>
-                                                            </div>
-                                                            <div className="text-end">
-                                                                <Form.Check inline type="radio" name="pay" value={"Card payment"} className="ms-5 mb-4" />
-                                                            </div>
-                                                        </div>
-                                                        <div className="border d-flex align-items-center justify-content-between p-2 mb-4">
-                                                            <div className="  d-flex align-items-center ">
-                                                                <Icon icon="ic:outline-watch-later" className=" fs-1" />
-                                                                <span className=" px-3 fs-5">Pay Later</span>
-                                                            </div>
-                                                            <div className="text-end">
-                                                                <Form.Check inline type="radio" value={"Pay later"} name="pay" className="ms-5" />
-                                                            </div>
-                                                        </div>
-                                                        <div className="border d-flex align-items-center justify-content-between p-2">
-                                                            <div className="  d-flex align-items-center ">
-                                                                <Icon icon="tabler:credit-card-off" className="fs-1" />
-                                                                <span className=" px-3 fs-5">No Payment</span>
-                                                            </div>
-                                                            <div className="text-end">
-                                                                <Form.Check inline type="radio" value={"No Payment"} name="pay" className="ms-5" />
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                    <div className="text-center ">
-                                                        <Button variant="danger" className="p-3 mt-2" onClick={handleproccedtoBook}>Book Now</Button>
-                                                    </div>
-                                                </Col> */}
                                                 </Row>
                                             </Container>
                                         </Offcanvas.Body>

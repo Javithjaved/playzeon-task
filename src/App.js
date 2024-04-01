@@ -11,13 +11,11 @@ import Reservation from './page/Reservation.tsx';
 import PrivateRoutes from './components/PrivateRoutes.tsx';
 import { userdate } from "../src/Context/Context.tsx";
 import ErrorPage from './components/ErrorPage.jsx';
-import { boolean } from 'yup';
-import YourFormComponent from './components/demo.jsx';
 function App() {
   const routesWithoutHeaderAndSidebar = ['/'];
   const shouldHideHeaderAndSidebar = routesWithoutHeaderAndSidebar.includes(window.location.pathname);
   const [active, setActive] = useState();
-  const [data, setData] = useState([]);
+  const [data, setData] = useState({ date: '' });
   const [bookingType, setBookingType] = useState("");
   const [showFrequency, setShowFrequency] = useState(Boolean);
   const [timevalue, setTimeValue] = useState("");
@@ -38,8 +36,6 @@ function App() {
     FirstName: "",
     LastName: "",
   })
-  const titleName = "Edit";
-  const addTitleName = "Add";
   const [playerShow, setPlayerShow] = useState(false);
   const handleShowPlayer = () => {
     setPlayerShow(true);
@@ -90,9 +86,9 @@ function App() {
                     <CenterPage isSignedIn={isSignedIn} setIsSignedIn={setIsSignedIn} />
                   </PrivateRoutes>} />
                   <Route path='/reservation' element={<PrivateRoutes isSignedIn={isSignedIn} setIsSignedIn={setIsSignedIn}>
-                    <Reservation data={data} handleShowCalendardata={handleShowCalendardata} handleCloseCalendardata={handleCloseCalendardata} showDataCalendar={showDataCalendar} setShowDataCalendar={setShowDataCalendar} playerData={playerData} setPlayerData={setPlayerData} setData={setData} bookingType={bookingType} setBookingType={setBookingType} showFrequency={showFrequency} setShowFrequency={setShowFrequency} timevalue={timevalue} setTimeValue={setTimeValue} settimeSet={settimeSet} timeset={timeset} showSelect={showSelect} setShowSelect={setShowSelect} isSignedIn={isSignedIn} setIsSignedIn={setIsSignedIn} playerShow={playerShow} handleShowPlayer={handleShowPlayer} handleClosePlayer={handleClosePlayer} titleName={titleName} addTitleName={addTitleName} playerDatas={playerDatas} setPlayerDatas={setPlayerDatas} setPlayerDataList={setPlayerDataList} playerDataList={playerDataList} playerAllData={playerAllData} setPlayerAllData={setPlayerAllData} costPricingValues={costPricingValues} setCostPricingValues={setCostPricingValues} />
+                    <Reservation data={data} handleShowCalendardata={handleShowCalendardata} handleCloseCalendardata={handleCloseCalendardata} showDataCalendar={showDataCalendar} setShowDataCalendar={setShowDataCalendar} playerData={playerData} setPlayerData={setPlayerData} setData={setData} bookingType={bookingType} setBookingType={setBookingType} showFrequency={showFrequency} setShowFrequency={setShowFrequency} timevalue={timevalue} setTimeValue={setTimeValue} settimeSet={settimeSet} timeset={timeset} showSelect={showSelect} setShowSelect={setShowSelect} isSignedIn={isSignedIn} setIsSignedIn={setIsSignedIn} playerShow={playerShow} handleShowPlayer={handleShowPlayer} handleClosePlayer={handleClosePlayer}  playerDatas={playerDatas} setPlayerDatas={setPlayerDatas} setPlayerDataList={setPlayerDataList} playerDataList={playerDataList} playerAllData={playerAllData} setPlayerAllData={setPlayerAllData} costPricingValues={costPricingValues} setCostPricingValues={setCostPricingValues} />
                   </PrivateRoutes>} />
-                  {/* <Route path='/demo' element={<YourFormComponent />}></Route> */}
+
                   <Route path='*' element={<ErrorPage />} />
                 </Routes>
               </Col>
