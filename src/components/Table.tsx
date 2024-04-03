@@ -22,7 +22,7 @@ const ReservationTable = ({ playerAllData, costPricingValues, playerDatas }) => 
                 <tbody>
                     {playerAllData && (
                         <tr>
-                            <td>{playerAllData.FirstName} {playerAllData.LastName}</td>
+                            <td>{playerAllData.FirstName} </td>
                             <td>{playerAllData.facility}</td>
                             <td>{playerAllData.pricingRule}</td>
                             <td className='fw-bold'>$ {pricingCost}</td>

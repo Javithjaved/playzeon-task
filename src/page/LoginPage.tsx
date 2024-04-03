@@ -1,4 +1,4 @@
-import React, { ChangeEvent, useState } from "react";
+import React, { useState } from "react";
 import { useNavigate } from 'react-router-dom';
 import photo from "../asset/image/logo.png";
 import axios from "axios";
@@ -6,18 +6,22 @@ import * as formik from 'formik';
 import * as yup from 'yup';
 import { Button, Col, Container, Form, Navbar, Row } from "react-bootstrap";
 import swal from "sweetalert";
+
 const LoginPage: React.FC = ({ setIsSignedIn }) => {
     const baseurl = process.env.REACT_APP_BASEURL;
     const { Formik } = formik;
     const Navigate = useNavigate();
+
     interface login {
         userName: string,
         password: string,
     }
+
     const schema = yup.object().shape({
         userName: yup.string().required("Email Address Required"),
         password: yup.string().required("Password Required"),
     })
+
     const handleSubmit = (values: any) => {
         axios({
             method: "post",
@@ -25,28 +29,37 @@ const LoginPage: React.FC = ({ setIsSignedIn }) => {
             data: values,
         })
             .then(res => {
-                swal({
-                    icon: 'success',
-                    title: 'Success!',
-                    text: 'Successfully login',
-                    showConfirmButton: true,
-                    confirmButtonText: `Okay`,
-                    closeOnClickOutside: false
-                })
+                // swal({
+                //     icon: 'success',
+                //     title: 'Success!',
+                //     text: 'Successfully login',
+                //     showConfirmButton: true,
+                //     confirmButtonText: `Okay`,
+                //     closeOnClickOutside: false
+                // })
                 setTimeout(() => {
                     localStorage.setItem("accessToken", res.data.accessToken);
                     console.log(res.data.accessToken);
                     localStorage.setItem("refreshToken", res.data.refreshToken);
                     console.log(res.data.refreshToken);
-                    window.location.href="/center";
+                    Navigate("/center");
                     setIsSignedIn(true);
                 }, 3000);
             })
             .catch(err => {
-                Navigate("/");
                 console.log(err);
+                if(err.status==401)
+                swal({
+                    icon: 'error',
+                    title: 'Error!',
+                    text: 'Network issue. Please try again later.',
+                    showConfirmButton: true,
+                    confirmButtonText: `Okay`,
+                    closeOnClickOutside: false
+                });
             })
     }
+
     return (
         <div>
             <Formik
@@ -108,7 +121,7 @@ const LoginPage: React.FC = ({ setIsSignedIn }) => {
                                             <div>
                                                 <Row>
                                                     <Col><p className="mt-3 mb-2" >Don't have an account?</p> <p className="text-danger fw-bold">Sign up</p></Col>
-                                                    <Col><p className="p-0 mb-2 mt-3 ">Are you a sports organiztion?</p> <p className="text-danger fw-bold">Partner with us</p></Col>
+                                                    <Col><p className="p-0 mb-2 mt-3 ">Are you a sports organization?</p> <p className="text-danger fw-bold">Partner with us</p></Col>
                                                 </Row>
                                             </div>
                                         </div>
@@ -122,4 +135,5 @@ const LoginPage: React.FC = ({ setIsSignedIn }) => {
         </div >
     )
 }
+
 export default LoginPage;

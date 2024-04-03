@@ -52,6 +52,14 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
     const [pricingRules, setPricingRules] = useState([]);
     const centerids = localStorage.getItem("CurrentCenterId");
     const [Bookingshow, setBookingShow] = useState(false);
+    const [bookingPreview, setbookingPreview] = useState(false);
+    const handleShowPreview = () => {
+        setbookingPreview(true);
+    }
+    const handleClosePreview = () => {
+        setbookingPreview(false);
+    }
+
     const [selectedFacility, setSelectedFacility] = useState(null);
     const [showForm, setShowForm] = useState(false);
     const [tableShow, setTableShow] = useState(false);
@@ -76,6 +84,8 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
     const handleFacilitieChange = (event) => {
         setFacilitie(event.target.value);
     }
+    console.log(Facilitie, "fa");
+
     const [edit, setEdit] = useState({
         check: false,
         index: "",
@@ -87,15 +97,30 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
     const formattedEndDate = timeset.enddate && data.endtime ? moment(`${timeset.enddate} ${data.endtime}`).format("MMMM D, YYYY h:mm A") : "";
     const StartDate = moment.utc(`${timevalue.startdate} ${data.starttime}`).format();
     const EndDate = moment.utc(`${timeset.enddate} ${data.endtime}`).format();
+    // const schema = yup.object().shape({
+    //     FirstName: yup.string().required(),
+    //     LastName: yup.string().required(),
+    //     Mobile: yup.number().required(),
+    //     EmailAddress: yup.string().required(),
+    //     facility: yup.string().required(),
+    //     pricingRule: yup.string().required(),
+    //     facilityId: yup.string(),
+    // });
     const schema = yup.object().shape({
         FirstName: yup.string().required(),
         LastName: yup.string().required(),
-        Mobile: yup.string().required(),
-        EmailAddress: yup.string().required(),
+        Mobile: yup.string()
+            .matches(/^[0-9]+$/, 'Mobile must contain only numbers')
+            .max(10, 'Mobile number must not exceed 10 digits')
+            .required(),
+        EmailAddress: yup.string().email('Invalid email format').required(),
         facility: yup.string().required(),
         pricingRule: yup.string().required(),
         facilityId: yup.string(),
     });
+    
+
+
     const schema1 = yup.object().shape({
         FirstName: yup.string().required("FirstName is a required field"),
         LastName: yup.string().required("LastName is a required field"),
@@ -141,10 +166,9 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
             setButtonText('Edit');
             setIsEditable(false);
             setAddPlayers(true);
-            CostByPricing();
             setTableShow(true);
             setPlayerAllData(values);
-
+            CostByPricing(values);
         } else {
             setButtonText('Save');
             setIsEditable(true);
@@ -157,6 +181,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
             setPlayerSuccessfully(true);
             const updatedPlayerData = { ...values, cost: pricingCost };
             setPlayerDatas((prevPlayerDatas) => [...prevPlayerDatas, updatedPlayerData]);
+            CostByPricing(values)
 
         } else {
             const updatedPlayerDatas = [...playerDatas];
@@ -166,14 +191,19 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                 LastName: isNameDisclosureChecked ? "Name not disclosed" : values.LastName,
                 cost: pricingCost
             };
+            CostByPricing(values);
             setPlayerDatas(updatedPlayerDatas);
             setPlayerSuccessfully(true);
         }
     };
-
+    const [SpinnerShow, setSpinnerShow] = useState(false);
     const handleBookingClose = () => setBookingShow(false);
     const handleBookingShow = () => {
-        setBookingShow(true);
+        setSpinnerShow(true);
+        setTimeout(() => {
+            setBookingShow(true);
+            setSpinnerShow(false)
+        }, 3000);
     }
     const handleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
         setData({ ...data, [e.target.name]: e.target.value });
@@ -239,7 +269,6 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                         name: item.title
                     };
                 });
-                // setAvailableFacility(mappedData);
                 setShowForm(true);
                 setError(null);
             })
@@ -404,18 +433,27 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                 setLoadingPricingRule(false);
             });
     };
-    const CostByPricing = () => {
+    const CostByPricing = (values: object) => {
+        let url = `${baseurl}/api/v1/costByPricingRule?`;
+
+        if (values.pricingRuleId !== "") {
+            url += `ids=${values.pricingRuleId}&`;
+        }
+
+        url += `startTime=${StartDate}&endTime=${EndDate}&isMultiple=${bookingType}&daysList=${bookingType === "true" ? daysCheck.map(day => day + 1) : formattedDays}`;
+
         axios({
             method: "get",
-            url: `${baseurl}/api/v1/costByPricingRule?ids=78301&startTime=${StartDate}&endTime=${EndDate}&isMultiple=${bookingType}&daysList=${bookingType === "true" ? daysCheck.map(day => day + 1) : formattedDays}`
+            url: url
         })
             .then(res => {
                 const CostbyPricing = res.data;
                 setCostPricingValues(CostbyPricing);
-
             })
             .catch(err => { console.log(err); });
     }
+
+
     const SearchApi = () => {
         axios.get(`${baseurl}/api/v1/reservations?centerId.equals=${centerids}&start.greaterThanOrEqual=${SearchApiStartDateFormatted}&end.lessThanOrEqual=${EndOfCurrentDateFormatted}&Id.in=${Facilitie === "AllCourt" ? searchApiAllCourt : Facilitie}`)
             .then(res => {
@@ -570,10 +608,10 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                 </Col>
                                 <Col md={2} lg={2} xl={3} className="ms-lg-2 ms-md-2">
                                     <Form.Label>Facilities <span className="text-danger"> *</span></Form.Label>
-                                    <Form.Select className="form-control mt-2 ms-md-2 mx-0" name="Facilitie" defaultValue="AllCourt" onChange={handleFacilitieChange}>
+                                    <Form.Select className="form-control mt-2 ms-md-2 mx-0" name="Facilitie" defaultValue={"77552,97557,79351,113257,79352,123901,69455"} onChange={handleFacilitieChange}>
                                         <option value="AllCourt">All Courts</option>
                                         {facilitiesListData.map((facility, index) => (
-                                            <option key={index} value={"AllCourt"}>{facility.name}</option>
+                                            <option key={index} >{facility.name}</option>
                                         ))}
                                     </Form.Select>
                                 </Col>
@@ -613,7 +651,15 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                             events={events}
                                             popup
                                             onSelectEvent={handleEventClick}
+                                            eventPropGetter={(event, start, end, isSelected) => {
+                                                return {
+                                                    style: {
+                                                        bgColour: event.bgColour || 'blue'
+                                                    }
+                                                };
+                                            }}
                                         />
+
                                     </div>
                                 </Fragment>
                             </Row>
@@ -648,7 +694,6 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                             <Row>
                                                 <Col>
                                                     <Form.Label className="fs-5 text-secondary">Start time</Form.Label>
-                                                    {/* <p className="fw-medium  fs-5">{calendarValue.startTime}</p> */}
                                                     <p className="fw-medium  fs-5">{moment(`${calendarValue.startTime}`).format('MMMM Do YYYY, h:mm a')}</p>
                                                 </Col>
                                                 <Col>
@@ -900,7 +945,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                                                                 name="facility"
                                                                                                 id={`facility${index}`}
                                                                                                 value={facility.name}
-                                                                                                onClick={() => pricingrule(facility.id)}
+                                                                                                onClick={() => { pricingrule(facility.id) }}
                                                                                                 onChange={() => { handleChange({ target: { name: 'facility', value: facility?.name } }); setFieldValue('facilityId', facility?.id) }}
                                                                                                 checked={values.facility === facility.name}
                                                                                                 isInvalid={!!errors.facility && touched.facility}
@@ -1005,7 +1050,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                             </Row>
                                         </Container>
                                     </Offcanvas.Body>
-                                    <div className=" p-3 text-end " style={{ backgroundColor: "RGB(237,238,240)" }}><Button variant="danger " disabled={timeset === ""} onClick={handleBookingShow}>Proceed to book</Button></div>
+                                    <div className=" p-3 text-end " style={{ backgroundColor: "RGB(237,238,240)" }}><Button variant="danger " disabled={timeset === ""} onClick={handleShowPreview}>Proceed to book</Button></div>
                                 </Offcanvas>
                                 <Offcanvas show={playerShow} onHide={handleClosePlayer} placement="end">
                                     <Offcanvas.Header closeButton>
@@ -1023,7 +1068,6 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                     pricingRule: playerDatas.pricingRule,
                                                     cost: playerDatas.cost,
                                                     sameAsPrimary: playerDataList.sameAsPrimary,
-                                                    pricingRuleId: "",
                                                 }}
                                                 enableReinitialize={true}
                                             >
@@ -1101,14 +1145,13 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                             <Col>
                                                                 <Form.Label>Pricing rule <span className="text-danger">*</span></Form.Label>
                                                                 <div className="border pricingruleshight overflow-y-scroll p-2">
-                                                                    {loadingPricingRule && <Spinner animation="border" variant="danger" className="fs-4" />}
                                                                     {pricingRules.map((rule, index) => (
                                                                         <div key={index}>
                                                                             <input
                                                                                 type="radio"
                                                                                 name="pricingRule"
                                                                                 value={rule.pricingRule.ruleName}
-                                                                                onChange={(e) => { handleChangeRule(e, rule); setFieldValue("pricingRuleId", rule.pricingRule.id);setFieldValue("cost",rule.pricingRule.cost)}}
+                                                                                onChange={(e) => { handleChangeRule(e, rule); setFieldValue("pricingRuleId", rule.pricingRule.id); setFieldValue("cost", rule.pricingRule.cost) }}
                                                                                 checked={values.pricingRule === rule.pricingRule.ruleName}
                                                                                 onClick={handleChange}
                                                                                 isInvalid={!!errors.pricingRule && touched.pricingRule}
@@ -1143,7 +1186,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                     </Offcanvas.Body>
                                 </Offcanvas>
                                 <div >
-                                    <Offcanvas style={{ width: "90%" }} show={Bookingshow} onHide={handleBookingClose} placement="end">
+                                    <Offcanvas style={{ width: "90%" }} show={bookingPreview} onHide={handleClosePreview} placement="end">
                                         <Offcanvas.Header className="offcanvas-header">
                                             <Offcanvas.Title>Booking Preview</Offcanvas.Title>
                                         </Offcanvas.Header>
@@ -1151,7 +1194,6 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                             <Container >
                                                 <Row>
                                                     <Col xs={12}>
-
                                                         <div className="border rounded-2 p-3">
                                                             <Row>
                                                                 <div className="text-center">
@@ -1204,8 +1246,106 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                             </Container>
                                         </Offcanvas.Body>
                                         <div className="text-end mx-2 p-3">
-                                            <Button variant="dark" className="me-2 px-3 py-2" onClick={handleBookingClose}>Back</Button>
-                                            <Button variant="danger" className="px-3 py-2" onClick={handleproccedtoBook}>Confirm Booking</Button>
+                                            <Button variant="dark" className="me-2 px-3 py-2" onClick={handleClosePreview}>Back</Button>
+                                            <Button variant="danger" className="px-3 py-2" onClick={handleBookingShow} ><span className="me-2">Confirm Booking</span> {SpinnerShow && <Spinner animation="border" role="status" style={{ width: "19px", height: "19px" }} ></Spinner>}</Button>
+                                        </div>
+                                    </Offcanvas>
+                                    <Offcanvas style={{ width: "90%" }} show={Bookingshow} onHide={handleBookingShow} placement="end">
+                                        <Offcanvas.Header >
+                                            <Offcanvas.Title>Booking Preview</Offcanvas.Title>
+                                        </Offcanvas.Header>
+                                        <Offcanvas.Body>
+                                            <Container>
+                                                <Row>
+                                                    <Col xs={8}>
+                                                        <div className="text-center">
+                                                            <div>
+                                                                {/* {selectedFacility && (
+                                                                <img
+                                                                    src={userdata.find((data) => data.sport.id === parseInt(selectedFacility)).url}
+                                                                    alt={`Facility ${selectedFacility}`}
+                                                                />
+                                                            )} */}
+                                                            </div>
+                                                            <p>{facilitylist}</p>
+                                                        </div>
+                                                        <div className="border p-3">
+                                                            <Row>
+                                                                <Col>
+                                                                    <Form.Label>Booking Type</Form.Label>
+                                                                    <p className="fw-bold fs-5" >{data.Booking}</p>
+                                                                </Col>
+                                                                <Col>
+                                                                    <Form.Label>facliity Type</Form.Label>
+                                                                    <p className="fw-bold fs-5">{selectedFacility}</p>
+                                                                </Col>
+                                                                <Col>
+                                                                    <Form.Label>Booking Occurance</Form.Label>
+                                                                    <p className="fw-bold fs-5">Single Booking</p>
+                                                                </Col>
+                                                            </Row>
+                                                            <Row>
+                                                                <Col>
+                                                                    <Form.Label>Start date and time</Form.Label>
+                                                                    <p className="fw-bold fs-5">{formattedStartDate}</p>
+                                                                </Col>
+                                                                <Col>
+                                                                    <Form.Label>End date and time</Form.Label>
+                                                                    <p className="fw-bold fs-5">{formattedEndDate}</p>
+                                                                </Col>
+                                                                <Col>
+                                                                    <Form.Label>Notes</Form.Label>
+                                                                    <p className="fw-bold fs-5">{data.Notes}</p>
+                                                                </Col>
+                                                            </Row>
+                                                            <div>
+                                                                <ReservationTable playerAllData={playerAllData} costPricingValues={costPricingValues} playerDatas={playerDatas} />
+                                                            </div>
+                                                        </div>
+                                                        <div>
+
+                                                        </div>
+                                                    </Col>
+                                                    <Col xs={4}>
+                                                        <p className="fs-2 text-center">Mode of Payment</p>
+                                                        <div className="border p-3">
+                                                            <div className="border d-flex align-items-center justify-content-between p-2 mb-4">
+                                                                <div className="  d-flex align-items-center ">
+                                                                    <Icon icon="mingcute:bank-card-line" className=" fs-1" />
+                                                                    <span className=" px-3 fs-4">Card Payment</span>
+                                                                </div>
+                                                                <div className="text-end">
+                                                                    <Form.Check inline type="radio" name="pay" aria-label="radio 1" className="ms-5 mb-4" />
+                                                                </div>
+                                                            </div>
+                                                            <div className="border d-flex align-items-center justify-content-between p-2 mb-4">
+                                                                <div className="  d-flex align-items-center ">
+                                                                    <Icon icon="ic:outline-watch-later" className=" fs-1" />
+                                                                    <span className=" px-3 fs-4">Play Later</span>
+                                                                </div>
+                                                                <div className="text-end">
+                                                                    <Form.Check inline type="radio" name="pay" aria-label="radio 1" className="ms-5" />
+                                                                </div>
+                                                            </div>
+                                                            <div className="border d-flex align-items-center justify-content-between p-2">
+                                                                <div className="  d-flex align-items-center ">
+                                                                    <Icon icon="mingcute:bank-card-line" className=" fs-1" />
+                                                                    <span className=" px-3 fs-4">No Payment</span>
+                                                                </div>
+                                                                <div className="text-end">
+                                                                    <Form.Check inline type="radio" name="pay" aria-label="radio 1" className="ms-5" />
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div className="text-center p-3">
+                                                            <Button variant="danger" className="p-3" onClick={handleproccedtoBook}>Book Now</Button>
+                                                        </div>
+                                                    </Col>
+                                                </Row>
+                                            </Container>
+                                        </Offcanvas.Body>
+                                        <div className="text-end p-3">
+                                            <Button variant="dark" className="px-3 py-2 me-4" onClick={handleBookingClose}>Back</Button>
                                         </div>
                                     </Offcanvas>
                                 </div>

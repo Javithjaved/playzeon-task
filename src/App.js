@@ -88,7 +88,6 @@ function App() {
                   <Route path='/reservation' element={<PrivateRoutes isSignedIn={isSignedIn} setIsSignedIn={setIsSignedIn}>
                     <Reservation data={data} handleShowCalendardata={handleShowCalendardata} handleCloseCalendardata={handleCloseCalendardata} showDataCalendar={showDataCalendar} setShowDataCalendar={setShowDataCalendar} playerData={playerData} setPlayerData={setPlayerData} setData={setData} bookingType={bookingType} setBookingType={setBookingType} showFrequency={showFrequency} setShowFrequency={setShowFrequency} timevalue={timevalue} setTimeValue={setTimeValue} settimeSet={settimeSet} timeset={timeset} showSelect={showSelect} setShowSelect={setShowSelect} isSignedIn={isSignedIn} setIsSignedIn={setIsSignedIn} playerShow={playerShow} handleShowPlayer={handleShowPlayer} handleClosePlayer={handleClosePlayer}  playerDatas={playerDatas} setPlayerDatas={setPlayerDatas} setPlayerDataList={setPlayerDataList} playerDataList={playerDataList} playerAllData={playerAllData} setPlayerAllData={setPlayerAllData} costPricingValues={costPricingValues} setCostPricingValues={setCostPricingValues} />
                   </PrivateRoutes>} />
-
                   <Route path='*' element={<ErrorPage />} />
                 </Routes>
               </Col>

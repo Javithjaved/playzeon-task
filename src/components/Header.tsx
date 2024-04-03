@@ -63,7 +63,7 @@ const Header: React.FC = ({ setIsSignedIn }) => {
 
     return (
         <>
-            <Navbar collapseOnSelect expand="lg" bg="dark" data-bs-theme="dark">
+            <Navbar collapseOnSelect expand="lg" bg="dark" data-bs-theme="dark" className=''>
                 <Navbar.Brand>
                     <img
                         src={photo}
