@@ -29,20 +29,21 @@ const LoginPage: React.FC = ({ setIsSignedIn }) => {
             data: values,
         })
             .then(res => {
-                // swal({
-                //     icon: 'success',
-                //     title: 'Success!',
-                //     text: 'Successfully login',
-                //     showConfirmButton: true,
-                //     confirmButtonText: `Okay`,
-                //     closeOnClickOutside: false
-                // })
+                swal({
+                    icon: 'success',
+                    title: 'Success!',
+                    text: 'Successfully login',
+                    showConfirmButton: true,
+                    confirmButtonText: `Okay`,
+                    closeOnClickOutside: false
+                })
                 setTimeout(() => {
                     localStorage.setItem("accessToken", res.data.accessToken);
                     console.log(res.data.accessToken);
                     localStorage.setItem("refreshToken", res.data.refreshToken);
                     console.log(res.data.refreshToken);
-                    Navigate("/center");
+                    // Navigate("/center");
+                    window.location.href ="/center"
                     setIsSignedIn(true);
                 }, 3000);
             })

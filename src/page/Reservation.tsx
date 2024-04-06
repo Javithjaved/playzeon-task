@@ -1,6 +1,6 @@
 import { Icon } from "@iconify/react";
 import React, { Fragment, useContext, useEffect, useState } from "react";
-import { Alert, Badge, Button, Col, Container, FloatingLabel, Form, Offcanvas, Row, Spinner } from "react-bootstrap";
+import { Alert, Badge, Button, Col, Container, FloatingLabel, Form, Offcanvas, Placeholder, Row, Spinner } from "react-bootstrap";
 import { BookingType, FrequencyWeeks } from '../utils/data.tsx';
 import 'react-datepicker/dist/react-datepicker.css';
 import { eachDayOfInterval, getDay } from 'date-fns';
@@ -14,6 +14,8 @@ import { userdate } from "../Context/Context.tsx";
 import * as formik from 'formik';
 import * as yup from 'yup';
 import swal from 'sweetalert';
+import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
+import 'react-loading-skeleton/dist/skeleton.css'
 
 interface userData {
     data: string;
@@ -81,31 +83,20 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
     const [playerEditData, setPlayerEditData] = useState();
     const [Facilitie, setFacilitie] = useState("");
     const [pricingRulesId, setPricingRuleId] = useState();
+    const [calendarSpinner, setCalendarSpinner] = useState(true)
+    const [calendarValue, setCalendarValue] = useState([])
     const handleFacilitieChange = (event) => {
         setFacilitie(event.target.value);
     }
-    console.log(Facilitie, "fa");
-
     const [edit, setEdit] = useState({
         check: false,
         index: "",
     })
-
-
     const searchApiAllCourt = "77552,97557,79351,113257,79352,123901,69455";
     const formattedStartDate = timevalue.startdate && data.starttime ? moment(`${timevalue.startdate} ${data.starttime}`).format("MMMM D, YYYY h:mm A") : "";
     const formattedEndDate = timeset.enddate && data.endtime ? moment(`${timeset.enddate} ${data.endtime}`).format("MMMM D, YYYY h:mm A") : "";
     const StartDate = moment.utc(`${timevalue.startdate} ${data.starttime}`).format();
     const EndDate = moment.utc(`${timeset.enddate} ${data.endtime}`).format();
-    // const schema = yup.object().shape({
-    //     FirstName: yup.string().required(),
-    //     LastName: yup.string().required(),
-    //     Mobile: yup.number().required(),
-    //     EmailAddress: yup.string().required(),
-    //     facility: yup.string().required(),
-    //     pricingRule: yup.string().required(),
-    //     facilityId: yup.string(),
-    // });
     const schema = yup.object().shape({
         FirstName: yup.string().required(),
         LastName: yup.string().required(),
@@ -118,9 +109,6 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
         pricingRule: yup.string().required(),
         facilityId: yup.string(),
     });
-    
-
-
     const schema1 = yup.object().shape({
         FirstName: yup.string().required("FirstName is a required field"),
         LastName: yup.string().required("LastName is a required field"),
@@ -161,19 +149,22 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
         }
     };
 
-    const handleFormikSubmit = (values: React.SetStateAction<object>) => {
+    const handleFormikSubmit = (values) => {
         if (buttonText === 'Save') {
             setButtonText('Edit');
             setIsEditable(false);
             setAddPlayers(true);
             setTableShow(true);
             setPlayerAllData(values);
+            setArray(prevArray => [...prevArray, values.pricingRuleId]);
             CostByPricing(values);
+
         } else {
             setButtonText('Save');
             setIsEditable(true);
         }
-    }
+    };
+    const [array, setArray] = useState([])
     const handleSubmitPlayerList = (values: { FirstName: String; LastName: String; facility: String; cost: number; isChecked1: boolean; }) => {
         if (!edit.check) {
             setTableValuesShow(true);
@@ -181,6 +172,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
             setPlayerSuccessfully(true);
             const updatedPlayerData = { ...values, cost: pricingCost };
             setPlayerDatas((prevPlayerDatas) => [...prevPlayerDatas, updatedPlayerData]);
+            setArray(prevArray => [...prevArray, values.pricingRuleId]);
             CostByPricing(values)
 
         } else {
@@ -191,11 +183,14 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                 LastName: isNameDisclosureChecked ? "Name not disclosed" : values.LastName,
                 cost: pricingCost
             };
+            setArray(prevArray => [...prevArray, values.pricingRuleId]);
             CostByPricing(values);
             setPlayerDatas(updatedPlayerDatas);
             setPlayerSuccessfully(true);
         }
     };
+    console.log(array, "arr");
+
     const [SpinnerShow, setSpinnerShow] = useState(false);
     const handleBookingClose = () => setBookingShow(false);
     const handleBookingShow = () => {
@@ -208,23 +203,14 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
     const handleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
         setData({ ...data, [e.target.name]: e.target.value });
     }
-    const givenDate = moment(`${new Date(data.date)}`);
-    let SearchApiStartDate;
-    if (givenDate) {
-        SearchApiStartDate = moment.utc(givenDate);
-    } else {
-        SearchApiStartDate = moment.utc();
-    }
-
-    const givenTime = moment.utc(givenDate).format('HH:mm:ss');
-    const EndOfCurrentDate = moment.utc(SearchApiStartDate).add(1, 'day');
-    const combinedDateTime = moment.utc(SearchApiStartDate).set({
-        'hour': moment.utc(givenTime).hour(),
-        'minute': moment.utc(givenTime).minute(),
-        'second': moment.utc(givenTime).second()
-    });
-    const SearchApiStartDateFormatted = combinedDateTime.format();
-    const EndOfCurrentDateFormatted = EndOfCurrentDate.format();
+    console.log(data, "data");
+    const givenDate = moment(data.date);
+    // const givenTime = moment.utc(givenDate).format('HH:mm:ss');
+    const nowDate = moment(`${data.date}T${new Date().toLocaleTimeString()}Z`).utc();
+    const StartDateApi = moment(nowDate).startOf('date').format();
+    const endDate2 = nowDate.clone();
+    const endDateApi = moment(endDate2).endOf('date').format();
+    console.log(StartDateApi, "start", endDateApi, "end");
     const handleBookingTypeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setBookingType(e.target.value);
         if (e.target.value === "false") {
@@ -287,9 +273,6 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
             });
     };
 
-
-
-
     const formattedDays = daysCheck.map(day => moment().day(day).format('dddd'));
     const Reservationfacilitytype = () => {
         axios({
@@ -342,6 +325,8 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
             .catch(error => {
                 console.error("Error fetching facilities:", error);
             });
+        console.log(facilitiesListData, "data");
+
     };
     const account = async () => {
         try {
@@ -411,6 +396,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
     const [eventsDatalist, setEventDataList] = useState([])
     const [events, setevents] = useState([]);
     const pricingrule = (facilityIds) => {
+        console.log(facilityIds, "id");
         setLoadingPricingRule(true);
         axios({
             method: "get",
@@ -434,17 +420,10 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
             });
     };
     const CostByPricing = (values: object) => {
-        let url = `${baseurl}/api/v1/costByPricingRule?`;
-
-        if (values.pricingRuleId !== "") {
-            url += `ids=${values.pricingRuleId}&`;
-        }
-
-        url += `startTime=${StartDate}&endTime=${EndDate}&isMultiple=${bookingType}&daysList=${bookingType === "true" ? daysCheck.map(day => day + 1) : formattedDays}`;
-
+        console.log(values.pricingRuleId, "pricingid");
         axios({
             method: "get",
-            url: url
+            url: `${baseurl}/api/v1/costByPricingRule?ids=${array}&startTime=${StartDate}&endTime=${EndDate}&isMultiple=${bookingType}&daysList=${bookingType === "true" ? daysCheck.map(day => day + 1) : formattedDays}`
         })
             .then(res => {
                 const CostbyPricing = res.data;
@@ -455,7 +434,8 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
 
 
     const SearchApi = () => {
-        axios.get(`${baseurl}/api/v1/reservations?centerId.equals=${centerids}&start.greaterThanOrEqual=${SearchApiStartDateFormatted}&end.lessThanOrEqual=${EndOfCurrentDateFormatted}&Id.in=${Facilitie === "AllCourt" ? searchApiAllCourt : Facilitie}`)
+        setCalendarSpinner(true);
+        axios.get(`${baseurl}/api/v1/reservations?centerId.equals=${centerids}&start.greaterThanOrEqual=${StartDateApi}&end.lessThanOrEqual=${endDateApi}&Id.in=${Facilitie === "AllCourt" ? searchApiAllCourt : Facilitie}`)
             .then(res => {
                 const searchApires = res.data.myresources;
                 const searchEvents = res.data.events;
@@ -465,7 +445,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                         return {
                             resourceId: eventItem.resourceId,
                             title: eventItem.reservation.title,
-                            bgColour: eventItem.reservation.bgColour,
+                            bgColor: eventItem.reservation.bgColour,
                             firstName: eventItem.reservation.booking.firstName,
                             lastName: eventItem.reservation.booking.lastName,
                             reservationNumber: eventItem.reservation.booking.reservationNumber,
@@ -475,8 +455,9 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                             endTime: eventItem.reservation.booking.endTime,
                             ratePerSession: eventItem.reservation.ratePerSession,
                             createdAt: eventItem.reservation.booking.createdAt,
-                            title: eventItem.reservation.facility.title,
-                            bookingSource: eventItem.reservation.bookingSource,
+                            paymentStatus: eventItem.reservation.booking.paymentStatus,
+                            facilityTitle: eventItem.reservation.facility.title,
+                            bookingSource: eventItem.reservation.booking.bookingSource,
                             start: moment(eventItem.start).tz(res?.data?.timezone?.name).utc()._d,
                             end: moment(eventItem.end).tz(res?.data?.timezone?.name).utc()._d,
                         };
@@ -486,12 +467,16 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
             })
             .catch(err => {
                 console.error(err);
+            })
+            .finally(() => {
+                setCalendarSpinner(false);
             });
-    };
+        console.log(events, "event");
 
-    useEffect(() => {
-        SearchApi();
-    }, []);
+    };
+    // useEffect(() => {
+    //     SearchApi();
+    // }, []);
     const handleproccedtoBook = () => {
         const reservations = {
             start: StartDate,
@@ -501,7 +486,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                 "type": data.Booking,
                 "notes": "",
                 "title": `${selectedFacility} - ${playerAllData?.LastName}`,
-                "bgColour": "#fffff",
+                "bgColour": `#ffff`,
                 "isCancelled": false,
                 "booking": {
                     "firstName": playerAllData?.FirstName,
@@ -574,7 +559,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
             }, 2000);
         });
     };
-    const [calendarValue, setCalendarValue] = useState([])
+
     const handleEventClick = (event: any) => {
         handleShowCalendardata();
         setCalendarValue(event);
@@ -599,7 +584,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                         <Row>
                             <div className="d-md-flex">
                                 <Col md={2} lg={2} xl={3}>
-                                    <Form.Label>Facility type <span className="text-danger"> *</span></Form.Label>
+                                    <Form.Label>Facility type <span className="text-danger"> * </span></Form.Label>
                                     <Form.Select className="form-control mt-2" name="Facility" defaultValue="1" onChange={fetchFacilities}>
                                         {userdata.map((title, index) => (
                                             <option key={index} value={title.sport.id}>{title.title}</option>
@@ -609,9 +594,9 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                 <Col md={2} lg={2} xl={3} className="ms-lg-2 ms-md-2">
                                     <Form.Label>Facilities <span className="text-danger"> *</span></Form.Label>
                                     <Form.Select className="form-control mt-2 ms-md-2 mx-0" name="Facilitie" defaultValue={"77552,97557,79351,113257,79352,123901,69455"} onChange={handleFacilitieChange}>
-                                        <option value="AllCourt">All Courts</option>
+                                        <option value={"77552,97557,79351,113257,79352,123901,69455"}>All Courts</option>
                                         {facilitiesListData.map((facility, index) => (
-                                            <option key={index} >{facility.name}</option>
+                                            <option key={index} value={facility.id} >{facility.name}</option>
                                         ))}
                                     </Form.Select>
                                 </Col>
@@ -625,11 +610,11 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                     <Row>
                                         <Col>
                                             <Form.Label className="mt-1">&nbsp;</Form.Label>
-                                            <Button className="d-block p-lg-2 ms-md-2 w-md-50 w-lg-50 " onClick={SearchApi}><Icon icon="material-symbols:search" /><span>Search</span></Button>
+                                            <Button className="d-block p-lg-2 ms-md-2" onClick={SearchApi}><Icon icon="material-symbols:search" /><span>Search</span></Button>
                                         </Col>
                                         <Col>
                                             <Form.Label className="mt-1">&nbsp;</Form.Label>
-                                            <Button className="d-block w-md-50 w-lg-50 " variant="danger" onClick={handleShow}><span >Add a Booking</span></Button>
+                                            <Button className="d-block ms-4 " variant="danger" onClick={handleShow}><span >Add a Booking</span></Button>
                                         </Col>
                                     </Row>
                                 </div>
@@ -640,26 +625,39 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                         <div>
                             <Row>
                                 <Fragment>
-                                    <div style={{ height: 500 }} >
-                                        <Calendar
-                                            localizer={localizer}
-                                            startAccessor="start"
-                                            endAccessor="end"
-                                            views={['day', 'week', 'month']}
-                                            defaultView={Views.DAY}
-                                            resources={eventsDatalist}
-                                            events={events}
-                                            popup
-                                            onSelectEvent={handleEventClick}
-                                            eventPropGetter={(event, start, end, isSelected) => {
-                                                return {
-                                                    style: {
-                                                        bgColour: event.bgColour || 'blue'
-                                                    }
-                                                };
-                                            }}
-                                        />
-
+                                    <div style={{ height: 500 }}>
+                                        {calendarSpinner ?
+                                            <SkeletonTheme baseColor="#ffffff" highlightColor="#d9d9d9">
+                                                <p>
+                                                    <Skeleton count={1} height={500} width={2000} />
+                                                </p>
+                                            </SkeletonTheme>
+                                            :
+                                            <Calendar
+                                                localizer={localizer}
+                                                startAccessor="start"
+                                                endAccessor="end"
+                                                views={['day', 'week', 'month']}
+                                                defaultView={Views.DAY}
+                                                resources={eventsDatalist}
+                                                events={events}
+                                                popup
+                                                onSelectEvent={handleEventClick}
+                                                eventPropGetter={(event, start, end, isSelected) => {
+                                                    let style = {
+                                                        backgroundColor: event.bgColor,
+                                                        borderRadius: '5px',
+                                                        opacity: 0.8,
+                                                        color: 'white',
+                                                        border: 'none',
+                                                        display: 'block'
+                                                    };
+                                                    return {
+                                                        style: style
+                                                    };
+                                                }}
+                                            />
+                                        }
                                     </div>
                                 </Fragment>
                             </Row>
@@ -684,7 +682,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                             <Row>
                                                 <Col>
                                                     <Form.Label className="fs-5 text-secondary">Payment method</Form.Label>
-                                                    <p className="fw-medium  fs-5">{calendarValue.bookingStatus}</p>
+                                                    <p className="fw-medium  fs-5">{calendarValue.bookingSource}</p>
                                                 </Col>
                                                 <Col>
                                                     <Form.Label className="fs-5 text-secondary">Rate per session</Form.Label>
@@ -718,7 +716,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                 </Col>
                                                 <Col>
                                                     <Form.Label className="fs-5 text-secondary">Booking status</Form.Label>
-                                                    <p className="fw-medium  fs-5">{calendarValue.bookingSource}</p>
+                                                    <p className="fw-medium  fs-5">{calendarValue.bookingStatus}</p>
                                                 </Col>
                                             </Row>
                                             <Row>
@@ -756,7 +754,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                                 {userdata.map((title, index) => {
                                                                     return (
 
-                                                                        <option key={index} value={title.sport.id}   >{title.title}</option>
+                                                                        <option key={index} value={title.sport.id}>{title.title}</option>
                                                                     )
                                                                 })}
                                                             </Form.Select>
@@ -871,7 +869,6 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                                     CostPricing: "",
                                                                     facilityId: "",
                                                                     pricingRuleId: "",
-
                                                                 }
                                                                 }
                                                             >
@@ -1155,9 +1152,9 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                                                 checked={values.pricingRule === rule.pricingRule.ruleName}
                                                                                 onClick={handleChange}
                                                                                 isInvalid={!!errors.pricingRule && touched.pricingRule}
-
                                                                             />
                                                                             <label>
+
                                                                                 {rule.pricingRule.ruleName}
                                                                             </label>
                                                                         </div>
@@ -1197,14 +1194,14 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                         <div className="border rounded-2 p-3">
                                                             <Row>
                                                                 <div className="text-center">
-                                                                    {selectedFacility && userdata && Array.isArray(userdata) && (
+                                                                    {/* {selectedFacility && userdata && Array.isArray(userdata) && (
                                                                         <img
                                                                             src={
                                                                                 userdata.find((data) => data.sport.name === selectedFacility)?.url
                                                                             }
                                                                             alt={`Facility`}
                                                                         />
-                                                                    )}
+                                                                    )} */}
                                                                 </div>
                                                                 <p className="fw-bold text-center mt-2">{selectedFacility}</p>
                                                                 <hr></hr>
@@ -1252,7 +1249,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                     </Offcanvas>
                                     <Offcanvas style={{ width: "90%" }} show={Bookingshow} onHide={handleBookingShow} placement="end">
                                         <Offcanvas.Header >
-                                            <Offcanvas.Title>Booking Preview</Offcanvas.Title>
+                                            <Offcanvas.Title>Reservation Preview</Offcanvas.Title>
                                         </Offcanvas.Header>
                                         <Offcanvas.Body>
                                             <Container>
@@ -1312,7 +1309,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                             <div className="border d-flex align-items-center justify-content-between p-2 mb-4">
                                                                 <div className="  d-flex align-items-center ">
                                                                     <Icon icon="mingcute:bank-card-line" className=" fs-1" />
-                                                                    <span className=" px-3 fs-4">Card Payment</span>
+                                                                    <span className=" px-3 fs-4">Card payment</span>
                                                                 </div>
                                                                 <div className="text-end">
                                                                     <Form.Check inline type="radio" name="pay" aria-label="radio 1" className="ms-5 mb-4" />
@@ -1321,7 +1318,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                             <div className="border d-flex align-items-center justify-content-between p-2 mb-4">
                                                                 <div className="  d-flex align-items-center ">
                                                                     <Icon icon="ic:outline-watch-later" className=" fs-1" />
-                                                                    <span className=" px-3 fs-4">Play Later</span>
+                                                                    <span className=" px-3 fs-4">Play later</span>
                                                                 </div>
                                                                 <div className="text-end">
                                                                     <Form.Check inline type="radio" name="pay" aria-label="radio 1" className="ms-5" />
@@ -1330,7 +1327,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                             <div className="border d-flex align-items-center justify-content-between p-2">
                                                                 <div className="  d-flex align-items-center ">
                                                                     <Icon icon="mingcute:bank-card-line" className=" fs-1" />
-                                                                    <span className=" px-3 fs-4">No Payment</span>
+                                                                    <span className=" px-3 fs-4">No payment</span>
                                                                 </div>
                                                                 <div className="text-end">
                                                                     <Form.Check inline type="radio" name="pay" aria-label="radio 1" className="ms-5" />

@@ -15,7 +15,7 @@ function App() {
   const routesWithoutHeaderAndSidebar = ['/'];
   const shouldHideHeaderAndSidebar = routesWithoutHeaderAndSidebar.includes(window.location.pathname);
   const [active, setActive] = useState();
-  const [data, setData] = useState({ date: '' });
+  const [data, setData] = useState({ date: new Date() });
   const [bookingType, setBookingType] = useState("");
   const [showFrequency, setShowFrequency] = useState(Boolean);
   const [timevalue, setTimeValue] = useState("");

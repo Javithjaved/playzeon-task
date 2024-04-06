@@ -75,7 +75,7 @@ const Header: React.FC = ({ setIsSignedIn }) => {
                 <Navbar.Collapse id="responsive-navbar-nav">
                     <Nav className="me-auto">
                         <Nav.Link className='text-light fs-4 mx-3'><span>{org}</span></Nav.Link>
-                        <Nav.Link className='fw-bold mx-3 fs-4'>|</Nav.Link>
+                        {/* <Nav.Link className='fw-bold mx-3 fs-4'>|</Nav.Link>
                         <NavDropdown title={`${center} | Edit`} id="collapsible-nav-dropdown" className='fs-5 ' >
                             <div style={{ height: "160px", overflow: "auto" }}>
                                 {title.map((title, index) => (
@@ -84,7 +84,7 @@ const Header: React.FC = ({ setIsSignedIn }) => {
                                     </NavDropdown.Item>
                                 ))}
                             </div>
-                        </NavDropdown>
+                        </NavDropdown> */}
                     </Nav>
                     <Nav style={{ display: 'contents' }}>
                         <Nav.Link>

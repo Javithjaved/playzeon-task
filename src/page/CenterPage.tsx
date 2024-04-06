@@ -68,7 +68,7 @@ const CenterPage: React.FC = () => {
                                             <Placeholder xs={7} /> <Placeholder xs={4} /> <Placeholder xs={4} />{' '}
                                             <Placeholder xs={6} /> <Placeholder xs={8} />
                                         </Placeholder>
-                                        <Placeholder.Button variant="primary" xs={6} />
+                                        <Placeholder variant="primary" xs={5} />
                                     </Card.Body>
                                 </Card>
                             ))}

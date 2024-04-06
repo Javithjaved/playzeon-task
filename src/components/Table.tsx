@@ -32,7 +32,7 @@ const ReservationTable = ({ playerAllData, costPricingValues, playerDatas }) => 
                         return (
                             <tr key={index}>
                                 <td>
-                                    {player.FirstName} {player.LastName}
+                                    {player.FirstName} 
                                 </td>
                                 <td>{player.facility}</td>
                                 <td>{player.pricingRule}</td>
