@@ -1,7 +1,7 @@
 import { Icon } from "@iconify/react";
 import React, { Fragment, useContext, useEffect, useState } from "react";
 import { Alert, Badge, Button, Col, Container, FloatingLabel, Form, Offcanvas, Placeholder, Row, Spinner } from "react-bootstrap";
-import { BookingType, FrequencyWeeks } from '../utils/data.tsx';
+import { BookingType, Facilities, FrequencyWeeks } from '../utils/data.tsx';
 import 'react-datepicker/dist/react-datepicker.css';
 import { eachDayOfInterval, getDay } from 'date-fns';
 import axios from "axios";
@@ -47,6 +47,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
     const { setPricingRule, setPricingCost, pricingCost, facilitylist, costPricingValues, setCostPricingValues, pricingRule } = useContext(userdate);
     const Booking = BookingType;
     const weeks = FrequencyWeeks;
+    const [currentDate, setCurrentDate] = useState(moment());
     const baseurl = process.env.REACT_APP_BASEURL;
     const [startDate, setStartDate] = useState(null);
     const [endDate, setEndDate] = useState(null);
@@ -68,9 +69,6 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
     const [show, setShow] = useState(false);
     const [facilitiesListData, setFacilitiesListData] = useState([]);
     const [daysCheck, setDaysCheck] = useState([]);
-    const [usersportid, setUserSportid] = useState();
-    const [availablefacility, setAvailableFacility] = useState([]);
-    const [facilitiesId, setFacilitiesId] = useState([]);
     const [isEditable, setIsEditable] = useState(true);
     const [buttonText, setButtonText] = useState('Save');
     const [addPlayers, setAddPlayers] = useState(false);
@@ -82,17 +80,19 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
     const [playerShow, setPlayerShow] = useState(false);
     const [playerEditData, setPlayerEditData] = useState();
     const [Facilitie, setFacilitie] = useState("");
-    const [pricingRulesId, setPricingRuleId] = useState();
     const [calendarSpinner, setCalendarSpinner] = useState(true)
     const [calendarValue, setCalendarValue] = useState([])
+
+    // const searchApiAllCourt = "77552,97557,79351,113257,79352,123901,69455";
     const handleFacilitieChange = (event) => {
         setFacilitie(event.target.value);
     }
+    console.log(Facilitie, "fac");
     const [edit, setEdit] = useState({
         check: false,
         index: "",
     })
-    const searchApiAllCourt = "77552,97557,79351,113257,79352,123901,69455";
+
     const formattedStartDate = timevalue.startdate && data.starttime ? moment(`${timevalue.startdate} ${data.starttime}`).format("MMMM D, YYYY h:mm A") : "";
     const formattedEndDate = timeset.enddate && data.endtime ? moment(`${timeset.enddate} ${data.endtime}`).format("MMMM D, YYYY h:mm A") : "";
     const StartDate = moment.utc(`${timevalue.startdate} ${data.starttime}`).format();
@@ -205,12 +205,10 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
     }
     console.log(data, "data");
     const givenDate = moment(data.date);
-    // const givenTime = moment.utc(givenDate).format('HH:mm:ss');
-    const nowDate = moment(`${data.date}T${new Date().toLocaleTimeString()}Z`).utc();
-    const StartDateApi = moment(nowDate).startOf('date').format();
-    const endDate2 = nowDate.clone();
-    const endDateApi = moment(endDate2).endOf('date').format();
-    console.log(StartDateApi, "start", endDateApi, "end");
+    const nowDate = data.date ? moment(`${data.date}T${new Date().toLocaleTimeString()}Z`).utc() : moment();
+    console.log(nowDate, "nowdate");
+    const StartDateApi = nowDate.isValid() ? nowDate.startOf('day').toISOString() : new Date().toISOString();
+    const endDateApi = nowDate.isValid() ? nowDate.endOf('day').toISOString() : new Date().toISOString();
     const handleBookingTypeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setBookingType(e.target.value);
         if (e.target.value === "false") {
@@ -225,7 +223,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
     const handleChangeRule = (e: React.ChangeEvent<HTMLInputElement>, rule: never) => {
         setPricingRule(e.target.value)
         setPricingCost(rule.pricingRule.cost)
-        setPricingRuleId(rule.pricingRule.id);
+        // setPricingRuleId(rule.pricingRule.id);
     }
     const handleStartDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const startDateValue = e.target.value;
@@ -246,7 +244,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
         setLoading(true);
         axios({
             method: "get",
-            url: `${baseurl}/api/v1/facility/getAvailability?centerId.equals=${centerids}&sportId.equals=${usersportid}&startTime=${StartDate}&endTime=${EndDate}&isMultiple=${bookingType}&days=${formattedDays}`,
+            url: `${baseurl}/api/v1/facility/getAvailability?centerId.equals=${centerids}&sportId.equals=${selectFacilityId}&startTime=${StartDate}&endTime=${EndDate}&isMultiple=${bookingType}&days=${formattedDays}`,
         })
             .then(res => {
                 const mappedData = res.data.map((item: { title: any; }) => {
@@ -282,13 +280,16 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
             .then(res => {
                 const sports = res.data;
                 setUserDate(sports);
-
-
             })
             .catch(err => {
                 console.log(err);
             });
     }
+    console.log(userdata,"id");
+    
+    useEffect(() => {
+        Reservationfacilitytype();
+    }, [])
     const centerid = () => {
         axios({
             method: "get",
@@ -301,21 +302,19 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                 console.log(err);
             })
     }
-    const fetchFacilityTypes = (e: React.ChangeEvent<HTMLSelectElement>) => {
-        axios.get(`${baseurl}/api/v1/facilityList?sportId.equals=${e.target.value}&centerId.equals=${centerids}`)
-            .then(response => {
-                setUserSportid(e?.target.value);
-                setSelectedFacility(e?.target.selectedOptions[0].label);
-            })
-            .catch(error => {
-                console.error("Error fetching facility types:", error);
-            });
+    const [selectFacilityId, setSelectFacilityId] = useState(1);
+    const handleSelectChange = (e) => {
+        const selectedValue = e.target.value;
+        setSelectFacilityId(selectedValue);
+        setSelectedFacility(e?.target.selectedOptions[0].label);
     };
-    const fetchFacilities = (e: React.MouseEvent<HTMLSelectElement, MouseEvent>) => {
-        axios.get(`${baseurl}/api/v1/facilities?sportId.equals=${e.target.value}&centerId.equals=${centerids}`)
+    console.log(selectFacilityId, Facilitie, "selectid");
+
+    const fetchFacilities = (selectFacilityId) => {
+        axios.get(`${baseurl}/api/v1/facilities?sportId.equals=${selectFacilityId}&centerId.equals=${centerids}`)
             .then(response => {
                 const facilitiesData = Object.keys(response.data).flatMap(key =>
-                    response.data[key].map((facility: { id: number; name: String; }) => ({
+                    response.data[key].map((facility) => ({
                         id: facility.id,
                         name: facility.name
                     }))
@@ -325,9 +324,11 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
             .catch(error => {
                 console.error("Error fetching facilities:", error);
             });
-        console.log(facilitiesListData, "data");
-
     };
+    useEffect(() => {
+        fetchFacilities(selectFacilityId);
+    }, [selectFacilityId]);
+
     const account = async () => {
         try {
             const response = await axios.get(`${baseurl}/api/account`);
@@ -410,7 +411,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                         facilityId: item.facility.id,
                     };
                 });
-                setFacilitiesId(mappedData);
+           
             })
             .catch(err => {
                 console.log(err);
@@ -431,38 +432,38 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
             })
             .catch(err => { console.log(err); });
     }
-
+    const FootBall = " 72101,78351";
+    const searchApiAllCourt = "77552,97557,79351,113257,79352,123901,69455";
 
     const SearchApi = () => {
         setCalendarSpinner(true);
-        axios.get(`${baseurl}/api/v1/reservations?centerId.equals=${centerids}&start.greaterThanOrEqual=${StartDateApi}&end.lessThanOrEqual=${endDateApi}&Id.in=${Facilitie === "AllCourt" ? searchApiAllCourt : Facilitie}`)
+        axios.get(`${baseurl}/api/v1/reservations?centerId.equals=${centerids}&start.greaterThanOrEqual=${StartDateApi === "Invalid date" ? new Date() : StartDateApi}&end.lessThanOrEqual=${endDateApi}&Id.in=${Facilitie === "All Court" ? searchApiAllCourt : Facilitie ? Facilitie == "All Court" ? FootBall : Facilitie : ''}`)
             .then(res => {
                 const searchApires = res.data.myresources;
                 const searchEvents = res.data.events;
                 setEventDataList(searchApires);
                 if (Array.isArray(searchEvents)) {
-                    const eventdata = searchEvents.map(eventItem => {
-                        return {
-                            resourceId: eventItem.resourceId,
-                            title: eventItem.reservation.title,
-                            bgColor: eventItem.reservation.bgColour,
-                            firstName: eventItem.reservation.booking.firstName,
-                            lastName: eventItem.reservation.booking.lastName,
-                            reservationNumber: eventItem.reservation.booking.reservationNumber,
-                            total: eventItem.reservation.booking.total,
-                            bookingStatus: eventItem.reservation.booking.bookingStatus,
-                            startTime: eventItem.reservation.booking.startTime,
-                            endTime: eventItem.reservation.booking.endTime,
-                            ratePerSession: eventItem.reservation.ratePerSession,
-                            createdAt: eventItem.reservation.booking.createdAt,
-                            paymentStatus: eventItem.reservation.booking.paymentStatus,
-                            facilityTitle: eventItem.reservation.facility.title,
-                            bookingSource: eventItem.reservation.booking.bookingSource,
-                            start: moment(eventItem.start).tz(res?.data?.timezone?.name).utc()._d,
-                            end: moment(eventItem.end).tz(res?.data?.timezone?.name).utc()._d,
-                        };
-                    });
+                    const eventdata = searchEvents.map(eventItem => ({
+                        resourceId: eventItem.resourceId,
+                        title: eventItem.reservation.title,
+                        bgColor: eventItem.reservation.bgColour,
+                        firstName: eventItem.reservation.booking.firstName,
+                        lastName: eventItem.reservation.booking.lastName,
+                        reservationNumber: eventItem.reservation.booking.reservationNumber,
+                        total: eventItem.reservation.booking.total,
+                        bookingStatus: eventItem.reservation.booking.bookingStatus,
+                        startTime: eventItem.reservation.booking.startTime,
+                        endTime: eventItem.reservation.booking.endTime,
+                        ratePerSession: eventItem.reservation.ratePerSession,
+                        createdAt: eventItem.reservation.booking.createdAt,
+                        paymentStatus: eventItem.reservation.booking.paymentStatus,
+                        facilityTitle: eventItem.reservation.facility.title,
+                        bookingSource: eventItem.reservation.booking.bookingSource,
+                        start: moment(eventItem.start).tz(res?.data?.timezone?.name).utc()._d,
+                        end: moment(eventItem.end).tz(res?.data?.timezone?.name).utc()._d,
+                    }));
                     setevents(eventdata);
+                    console.log(events, "event"); 
                 }
             })
             .catch(err => {
@@ -471,12 +472,19 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
             .finally(() => {
                 setCalendarSpinner(false);
             });
-        console.log(events, "event");
-
     };
-    // useEffect(() => {
-    //     SearchApi();
-    // }, []);
+    
+
+    useEffect(() => {
+        setTimeout(() => {
+            SearchApi()
+        }, 3000)
+    }, []);
+    useEffect(()=>{
+        setTimeout(() => {
+            handleNavigate();
+        }, 2000);
+    },[])
     const handleproccedtoBook = () => {
         const reservations = {
             start: StartDate,
@@ -564,6 +572,31 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
         handleShowCalendardata();
         setCalendarValue(event);
     };
+    const handleNavigate = (date, view, action) => {
+        console.log('handleNavigate triggered with:', date, view, action);
+        let newDate;
+        let endDate;
+        if (action === 'PREV') {
+            newDate = moment(date).subtract(1, 'days');
+        } else if (action === 'NEXT') {
+            newDate = moment(date).add(1, 'days');
+            endDate =moment(date).add(1,"days");
+        } else {
+            newDate = moment(); 
+        }
+        const NavigatestartDate=moment(newDate).utc().format();
+        const NavigateEndDate=moment(newDate).add(1,"days").utc().format();
+        console.log(NavigatestartDate,NavigateEndDate,"start");
+        setCurrentDate(newDate);
+        axios.get(`${baseurl}/api/v1/reservations?centerId.equals=${centerids}&start.greaterThanOrEqual=${NavigatestartDate}&end.lessThanOrEqual=${NavigateEndDate}&Id.in=${Facilitie === "All Court" ?searchApiAllCourt  : Facilitie}`)
+            .then(response => {
+                console.log('API Response:', response.data);
+            })
+            .catch(error => {
+                console.error('API Error:', error);
+            });
+    };
+
     return (
         <Container>
             <Row>
@@ -585,16 +618,16 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                             <div className="d-md-flex">
                                 <Col md={2} lg={2} xl={3}>
                                     <Form.Label>Facility type <span className="text-danger"> * </span></Form.Label>
-                                    <Form.Select className="form-control mt-2" name="Facility" defaultValue="1" onChange={fetchFacilities}>
+                                    <Form.Select className="form-control mt-2" name="Facility" onChange={handleSelectChange}>
                                         {userdata.map((title, index) => (
-                                            <option key={index} value={title.sport.id}>{title.title}</option>
+                                            <option key={index} value={title.sport.id} >{title.title}</option>
                                         ))}
                                     </Form.Select>
                                 </Col>
                                 <Col md={2} lg={2} xl={3} className="ms-lg-2 ms-md-2">
                                     <Form.Label>Facilities <span className="text-danger"> *</span></Form.Label>
-                                    <Form.Select className="form-control mt-2 ms-md-2 mx-0" name="Facilitie" defaultValue={"77552,97557,79351,113257,79352,123901,69455"} onChange={handleFacilitieChange}>
-                                        <option value={"77552,97557,79351,113257,79352,123901,69455"}>All Courts</option>
+                                    <Form.Select className="form-control mt-2 ms-md-2 mx-0" name="Facilitie" onChange={handleFacilitieChange}>
+                                        <option value="All Court" >All Court</option>
                                         {facilitiesListData.map((facility, index) => (
                                             <option key={index} value={facility.id} >{facility.name}</option>
                                         ))}
@@ -643,6 +676,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                 events={events}
                                                 popup
                                                 onSelectEvent={handleEventClick}
+                                                onNavigate={handleNavigate}
                                                 eventPropGetter={(event, start, end, isSelected) => {
                                                     let style = {
                                                         backgroundColor: event.bgColor,
@@ -743,14 +777,14 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                             <Form.Label><span className="fw-medium ">Booking type <span className="text-danger">*</span></span></Form.Label>
                                                             <Form.Select value={data.Booking} className="form-control mt-2  " name="Booking" onChange={(e) => handleChange(e)}>
                                                                 {Booking.map((Booking) => {
-                                                                    return <option value={Booking}>{Booking}</option>
+                                                                    return <option value={Booking} >{Booking}</option>
                                                                 })
                                                                 }
                                                             </Form.Select>
                                                         </Col>
                                                         <Col lg={6} md={6}>
                                                             <Form.Label><span className="fw-medium ">Facility type <span className="text-danger">*</span></span></Form.Label>
-                                                            <Form.Select className="form-control mt-2" name="Facility" onChange={(e) => fetchFacilityTypes(e)} onClick={(e) => fetchFacilities(e)} >
+                                                            <Form.Select className="form-control mt-2" name="Facility" onChange={handleSelectChange} >
                                                                 {userdata.map((title, index) => {
                                                                     return (
 
@@ -1022,7 +1056,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                 </Col>
                                                 <Col className="border border-2">
                                                     <span className="fs-5">Booking type</span>
-                                                    <p className="fw-medium mt-3 ">{data.Booking}</p>
+                                                    <p className="fw-medium mt-3 " >{data.Booking=== "Player" ? "Player Booking" :data.Booking}</p>
                                                     <hr></hr>
                                                     <div>
                                                         <p >Start date and time</p>
@@ -1207,7 +1241,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                                 <hr></hr>
                                                                 <Col>
                                                                     <Form.Label className="fs-5 text-secondary mt-2">Booking Type</Form.Label>
-                                                                    <p className="fw-bold fs-5" >{data.Booking}</p>
+                                                                    <p className="fw-bold fs-5" >{data.Booking=== "Player" ? "Player Booking" :data.Booking}</p>
                                                                 </Col>
                                                                 <Col>
                                                                     <Form.Label className="fs-5 text-secondary mt-2">facliity Type</Form.Label>
@@ -1270,7 +1304,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                             <Row>
                                                                 <Col>
                                                                     <Form.Label>Booking Type</Form.Label>
-                                                                    <p className="fw-bold fs-5" >{data.Booking}</p>
+                                                                    <p className="fw-bold fs-5" >{data.Booking=== "Player" ? "Player Booking" :data.Booking}</p>
                                                                 </Col>
                                                                 <Col>
                                                                     <Form.Label>facliity Type</Form.Label>
