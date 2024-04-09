@@ -1,5 +1,5 @@
 import { Icon } from "@iconify/react";
-import React, { Fragment, useContext, useEffect, useState } from "react";
+import React, { Fragment, useContext, useEffect, useState,useRef } from "react";
 import { Alert, Badge, Button, Col, Container, FloatingLabel, Form, Offcanvas, Placeholder, Row, Spinner } from "react-bootstrap";
 import { BookingType, Facilities, FrequencyWeeks } from '../utils/data.tsx';
 import 'react-datepicker/dist/react-datepicker.css';
@@ -67,7 +67,8 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
     const [showForm, setShowForm] = useState(false);
     const [tableShow, setTableShow] = useState(false);
     const [show, setShow] = useState(false);
-    const [facilitiesListData, setFacilitiesListData] = useState([]);
+    // const [facilitiesListData, setFacilitiesListData] = useState([]);
+    const [facilitiesListData, setFacilitiesListData] = useState([{ id: 'all', name: 'All Courts' }]);
     const [daysCheck, setDaysCheck] = useState([]);
     const [isEditable, setIsEditable] = useState(true);
     const [buttonText, setButtonText] = useState('Save');
@@ -92,7 +93,6 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
         check: false,
         index: "",
     })
-
     const formattedStartDate = timevalue.startdate && data.starttime ? moment(`${timevalue.startdate} ${data.starttime}`).format("MMMM D, YYYY h:mm A") : "";
     const formattedEndDate = timeset.enddate && data.endtime ? moment(`${timeset.enddate} ${data.endtime}`).format("MMMM D, YYYY h:mm A") : "";
     const StartDate = moment.utc(`${timevalue.startdate} ${data.starttime}`).format();
@@ -148,7 +148,8 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
             });
         }
     };
-
+    const [array, setArray] = useState(new Set());
+    const pricingRuleIds = useRef<string[]>([]);
     const handleFormikSubmit = (values) => {
         if (buttonText === 'Save') {
             setButtonText('Edit');
@@ -156,15 +157,17 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
             setAddPlayers(true);
             setTableShow(true);
             setPlayerAllData(values);
-            setArray(prevArray => [...prevArray, values.pricingRuleId]);
+            pricingRuleIds.current.push(values.pricingRuleId);
             CostByPricing(values);
-
         } else {
             setButtonText('Save');
             setIsEditable(true);
         }
+        
     };
-    const [array, setArray] = useState([])
+    console.log(array,"array");
+    
+
     const handleSubmitPlayerList = (values: { FirstName: String; LastName: String; facility: String; cost: number; isChecked1: boolean; }) => {
         if (!edit.check) {
             setTableValuesShow(true);
@@ -172,9 +175,15 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
             setPlayerSuccessfully(true);
             const updatedPlayerData = { ...values, cost: pricingCost };
             setPlayerDatas((prevPlayerDatas) => [...prevPlayerDatas, updatedPlayerData]);
-            setArray(prevArray => [...prevArray, values.pricingRuleId]);
-            CostByPricing(values)
-
+            setArray(prevArray => {
+                const newArray = new Set(prevArray);
+                if (!newArray.has(values.pricingRuleId)) {
+                    newArray.add(values.pricingRuleId);
+                }
+                return newArray;
+            });
+            CostByPricing(values);
+            pricingRuleIds.current.push(values.pricingRuleId);
         } else {
             const updatedPlayerDatas = [...playerDatas];
             updatedPlayerDatas[edit.index] = {
@@ -183,12 +192,23 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                 LastName: isNameDisclosureChecked ? "Name not disclosed" : values.LastName,
                 cost: pricingCost
             };
-            setArray(prevArray => [...prevArray, values.pricingRuleId]);
+            setArray(prevArray => {
+                const newArray = new Set(prevArray);
+                if (!newArray.has(values.pricingRuleId)) {
+                    newArray.add(values.pricingRuleId);
+                }
+                return newArray;
+            });
             CostByPricing(values);
+            pricingRuleIds.current.push(values.pricingRuleId);
             setPlayerDatas(updatedPlayerDatas);
             setPlayerSuccessfully(true);
         }
+        console.log(values,"values");
+        
     };
+    
+    
     console.log(array, "arr");
 
     const [SpinnerShow, setSpinnerShow] = useState(false);
@@ -309,7 +329,6 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
         setSelectedFacility(e?.target.selectedOptions[0].label);
     };
     console.log(selectFacilityId, Facilitie, "selectid");
-
     const fetchFacilities = (selectFacilityId) => {
         axios.get(`${baseurl}/api/v1/facilities?sportId.equals=${selectFacilityId}&centerId.equals=${centerids}`)
             .then(response => {
@@ -420,11 +439,13 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                 setLoadingPricingRule(false);
             });
     };
+    console.log(pricingRuleIds.current,"current");
+    
     const CostByPricing = (values: object) => {
-        console.log(values.pricingRuleId, "pricingid");
+        console.log(values.pricingRuleId,array, "pricingid");
         axios({
             method: "get",
-            url: `${baseurl}/api/v1/costByPricingRule?ids=${array}&startTime=${StartDate}&endTime=${EndDate}&isMultiple=${bookingType}&daysList=${bookingType === "true" ? daysCheck.map(day => day + 1) : formattedDays}`
+            url: `${baseurl}/api/v1/costByPricingRule?ids=${pricingRuleIds.current}&startTime=${StartDate}&endTime=${EndDate}&isMultiple=${bookingType}&daysList=${bookingType === "true" ? daysCheck.map(day => day + 1) : formattedDays}`
         })
             .then(res => {
                 const CostbyPricing = res.data;
@@ -434,10 +455,9 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
     }
     const FootBall = " 72101,78351";
     const searchApiAllCourt = "77552,97557,79351,113257,79352,123901,69455";
-
     const SearchApi = () => {
         setCalendarSpinner(true);
-        axios.get(`${baseurl}/api/v1/reservations?centerId.equals=${centerids}&start.greaterThanOrEqual=${StartDateApi === "Invalid date" ? new Date() : StartDateApi}&end.lessThanOrEqual=${endDateApi}&Id.in=${Facilitie === "All Court" ? searchApiAllCourt : Facilitie ? Facilitie == "All Court" ? FootBall : Facilitie : ''}`)
+        axios.get(`${baseurl}/api/v1/reservations?centerId.equals=${centerids}&start.greaterThanOrEqual=${StartDateApi === "Invalid date" ? new Date() : StartDateApi}&end.lessThanOrEqual=${endDateApi}&Id.in=${Facilitie === "All Court" ? searchApiAllCourt : Facilitie ? Facilitie == "All Court" ?FootBall  :  Facilitie: searchApiAllCourt}`)
             .then(res => {
                 const searchApires = res.data.myresources;
                 const searchEvents = res.data.events;
@@ -492,7 +512,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
             "reservation": {
                 "desc": "Test description",
                 "type": data.Booking,
-                "notes": "",
+                "notes": data.notes,
                 "title": `${selectedFacility} - ${playerAllData?.LastName}`,
                 "bgColour": `#ffff`,
                 "isCancelled": false,
@@ -588,7 +608,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
         const NavigateEndDate=moment(newDate).add(1,"days").utc().format();
         console.log(NavigatestartDate,NavigateEndDate,"start");
         setCurrentDate(newDate);
-        axios.get(`${baseurl}/api/v1/reservations?centerId.equals=${centerids}&start.greaterThanOrEqual=${NavigatestartDate}&end.lessThanOrEqual=${NavigateEndDate}&Id.in=${Facilitie === "All Court" ?searchApiAllCourt  : Facilitie}`)
+        axios.get(`${baseurl}/api/v1/reservations?centerId.equals=${centerids}&start.greaterThanOrEqual=${NavigatestartDate}&end.lessThanOrEqual=${NavigateEndDate}&Id.in=${Facilitie === "All Court" ?Facilitie  :  searchApiAllCourt}`)
             .then(response => {
                 console.log('API Response:', response.data);
             })
@@ -596,7 +616,6 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                 console.error('API Error:', error);
             });
     };
-
     return (
         <Container>
             <Row>
@@ -627,7 +646,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                 <Col md={2} lg={2} xl={3} className="ms-lg-2 ms-md-2">
                                     <Form.Label>Facilities <span className="text-danger"> *</span></Form.Label>
                                     <Form.Select className="form-control mt-2 ms-md-2 mx-0" name="Facilitie" onChange={handleFacilitieChange}>
-                                        <option value="All Court" >All Court</option>
+                                        <option  >All Court</option>
                                         {facilitiesListData.map((facility, index) => (
                                             <option key={index} value={facility.id} >{facility.name}</option>
                                         ))}
@@ -666,6 +685,8 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                 </p>
                                             </SkeletonTheme>
                                             :
+                                       
+
                                             <Calendar
                                                 localizer={localizer}
                                                 startAccessor="start"
@@ -690,7 +711,10 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                         style: style
                                                     };
                                                 }}
+                                                min={new Date().setHours(3, 0, 0)} 
+                                                max={new Date().setHours(17, 0, 0)} 
                                             />
+                                            
                                         }
                                     </div>
                                 </Fragment>
@@ -1038,7 +1062,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                     </div>
                                                     <div>
                                                         {tableValuesShow &&
-                                                            <PlayerTable handleShowPlayer={handleShowPlayer} playerDataList={playerDataList} playerDatas={playerDatas} setPlayerDatas={setPlayerDatas} setPlayerEditData={setPlayerEditData} playerEditData={playerEditData} edit={edit} setEdit={setEdit} />
+                                                            <PlayerTable handleShowPlayer={handleShowPlayer} playerDataList={playerDataList} playerDatas={playerDatas} setPlayerDatas={setPlayerDatas} setPlayerEditData={setPlayerEditData} playerEditData={playerEditData} edit={edit} setEdit={setEdit} array={array} setArray={setArray} />
                                                         }
                                                     </div>
 
@@ -1099,6 +1123,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                     pricingRule: playerDatas.pricingRule,
                                                     cost: playerDatas.cost,
                                                     sameAsPrimary: playerDataList.sameAsPrimary,
+                                                    pricingRuleId:"",
                                                 }}
                                                 enableReinitialize={true}
                                             >
@@ -1145,6 +1170,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                                 setFieldValue("facility", playerAllData.facility)
                                                                 setFieldValue("pricingRule", playerAllData.pricingRule)
                                                                 setFieldValue("cost", playerAllData.CostPricing);
+                                                                setFieldValue('pricingRuleId',playerAllData.pricingRuleId)
                                                             }}
                                                         />
                                                         <Row>
@@ -1298,7 +1324,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                                 />
                                                             )} */}
                                                             </div>
-                                                            <p>hai</p>
+                                                           
                                                             <p>{facilitylist}</p>
                                                         </div>
                                                         <div className="border p-3">
