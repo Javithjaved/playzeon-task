@@ -2,19 +2,14 @@ import React, { useContext } from "react";
 import { Button, Table } from "react-bootstrap";
 import { Icon } from "@iconify/react";
 
-const PlayerTable = ({ handleShowPlayer, playerDatas, setPlayerDatas, setPlayerEditData, setEdit,array ,setArray}) => {
+const PlayerTable = ({ handleShowPlayer, playerDatas, setPlayerDatas, setPlayerEditData, setEdit,pricingRuleIds,CostByPricing}) => {
     console.log("playerDatas:", playerDatas);
     const handleDeletePlayer = (index: number, pricingRuleId: string) => {
         const updatedPlayerDatas = [...playerDatas];
         updatedPlayerDatas.splice(index, 1);
         setPlayerDatas(updatedPlayerDatas);
-
-        // Remove the pricing rule id from the array
-        setArray(prevArray => {
-            const newArray = new Set(prevArray);
-            newArray.delete(pricingRuleId);
-            return newArray;
-        });
+            pricingRuleIds.current.splice(pricingRuleIds.current.indexOf(playerDatas.pricingRuleIds), 1)
+            CostByPricing();        
     };
 
     const handleEditPlayer = (index: any) => {

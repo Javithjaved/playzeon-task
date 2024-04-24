@@ -15,18 +15,28 @@ function App() {
   const routesWithoutHeaderAndSidebar = ['/'];
   const shouldHideHeaderAndSidebar = routesWithoutHeaderAndSidebar.includes(window.location.pathname);
   const [active, setActive] = useState();
-  const [data, setData] = useState({  date: new Date().toISOString().substr(0,10)});
+  const [data, setData] = useState({  
+    date: new Date().toISOString().substr(0,10),
+    Booking: "player",
+  });
+  const[time,setTime]=useState({
+    starttime:"",
+    endtime:"",
+  })
+
   const [bookingType, setBookingType] = useState("");
   const [showFrequency, setShowFrequency] = useState(Boolean);
-  const [timevalue, setTimeValue] = useState("");
-  const [timeset, settimeSet] = useState("");
+  // const [timevalue, setTimeValue] = useState("");
+  // const [timeset, settimeSet] = useState({ enddate: "", endtime: "" });
+  const [timevalue, setTimeValue] = useState({ startdate: "", starttime: "" });
+  const [timeset, settimeSet] = useState({ enddate: "", endtime: "" });
   const [showSelect, setShowSelect] = useState(true);
   const [isSignedIn, setIsSignedIn] = useState(localStorage.getItem("IsSigedIn Status") === "true");
-  const [showDataCalendar,setShowDataCalendar]=useState(false);
-  const handleShowCalendardata=()=>{
+  const [showDataCalendar, setShowDataCalendar] = useState(false);
+  const handleShowCalendardata = () => {
     setShowDataCalendar(true);
   }
-  const handleCloseCalendardata=()=>{
+  const handleCloseCalendardata = () => {
     setShowDataCalendar(false);
   }
   useEffect(() => {
@@ -56,8 +66,9 @@ function App() {
     pricingRule: '',
     CostPricing: "",
     facilityId: "",
-    pricingRuleId:"",
+    pricingRuleId: "",
   });
+
   const [playerDataList, setPlayerDataList] = useState({
     FirstName: '',
     LastName: '',
@@ -67,9 +78,9 @@ function App() {
     cost: "",
     isNameDisclosureChecked: false,
     dis: 'Name not disclosed',
-    sameAsPrimary : false,
+    sameAsPrimary: false,
   })
-  console.log(playerDataList);
+  console.log(playerAllData, playerDataList, "player");
   const [playerDatas, setPlayerDatas] = useState([]);
   return (
     <>
@@ -86,7 +97,7 @@ function App() {
                     <CenterPage isSignedIn={isSignedIn} setIsSignedIn={setIsSignedIn} />
                   </PrivateRoutes>} />
                   <Route path='/reservation' element={<PrivateRoutes isSignedIn={isSignedIn} setIsSignedIn={setIsSignedIn}>
-                    <Reservation data={data} handleShowCalendardata={handleShowCalendardata} handleCloseCalendardata={handleCloseCalendardata} showDataCalendar={showDataCalendar} setShowDataCalendar={setShowDataCalendar} playerData={playerData} setPlayerData={setPlayerData} setData={setData} bookingType={bookingType} setBookingType={setBookingType} showFrequency={showFrequency} setShowFrequency={setShowFrequency} timevalue={timevalue} setTimeValue={setTimeValue} settimeSet={settimeSet} timeset={timeset} showSelect={showSelect} setShowSelect={setShowSelect} isSignedIn={isSignedIn} setIsSignedIn={setIsSignedIn} playerShow={playerShow} handleShowPlayer={handleShowPlayer} handleClosePlayer={handleClosePlayer}  playerDatas={playerDatas} setPlayerDatas={setPlayerDatas} setPlayerDataList={setPlayerDataList} playerDataList={playerDataList} playerAllData={playerAllData} setPlayerAllData={setPlayerAllData} costPricingValues={costPricingValues} setCostPricingValues={setCostPricingValues} />
+                    <Reservation data={data} handleShowCalendardata={handleShowCalendardata} handleCloseCalendardata={handleCloseCalendardata} showDataCalendar={showDataCalendar} setShowDataCalendar={setShowDataCalendar} playerData={playerData} setPlayerData={setPlayerData} setData={setData} bookingType={bookingType} setBookingType={setBookingType} showFrequency={showFrequency} setShowFrequency={setShowFrequency} timevalue={timevalue} setTimeValue={setTimeValue} settimeSet={settimeSet} timeset={timeset} showSelect={showSelect} setShowSelect={setShowSelect} isSignedIn={isSignedIn} setIsSignedIn={setIsSignedIn} playerShow={playerShow} handleShowPlayer={handleShowPlayer} handleClosePlayer={handleClosePlayer} playerDatas={playerDatas} setPlayerDatas={setPlayerDatas} setPlayerDataList={setPlayerDataList} playerDataList={playerDataList} playerAllData={playerAllData} setPlayerAllData={setPlayerAllData} costPricingValues={costPricingValues} setCostPricingValues={setCostPricingValues} time={time} setTime={setTime} />
                   </PrivateRoutes>} />
                   <Route path='*' element={<ErrorPage />} />
                 </Routes>

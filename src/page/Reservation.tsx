@@ -1,5 +1,5 @@
 import { Icon } from "@iconify/react";
-import React, { Fragment, useContext, useEffect, useState,useRef } from "react";
+import React, { Fragment, useContext, useEffect, useState, useRef } from "react";
 import { Alert, Badge, Button, Col, Container, FloatingLabel, Form, Offcanvas, Placeholder, Row, Spinner } from "react-bootstrap";
 import { BookingType, Facilities, FrequencyWeeks } from '../utils/data.tsx';
 import 'react-datepicker/dist/react-datepicker.css';
@@ -12,10 +12,12 @@ import moment from 'moment-timezone';
 import PlayerTable from "../components/PlayerTable.tsx";
 import { userdate } from "../Context/Context.tsx";
 import * as formik from 'formik';
+import { time1 } from "../utils/data.tsx";
 import * as yup from 'yup';
 import swal from 'sweetalert';
 import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import 'react-loading-skeleton/dist/skeleton.css'
+import DatePicker from "react-datepicker";
 
 interface userData {
     data: string;
@@ -40,14 +42,16 @@ interface userData {
     setPlayerAllData: React.Dispatch<React.SetStateAction<object>>;
     showDataCalendar: String;
     setShowDataCalendar: React.Dispatch<React.SetStateAction<string>>
+    time: string;
+    setTime: React.Dispatch<React.SetStateAction<string>>
 }
 
-const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setShowDataCalendar, bookingType, setBookingType, showFrequency, setShowFrequency, setShowSelect, timevalue, setTimeValue, timeset, settimeSet, titleName, addTitleName, setPlayerDatas, playerDatas, playerDataList, setPlayerDataList, playerAllData, setPlayerAllData, handleShowCalendardata, handleCloseCalendardata }) => {
+const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setShowDataCalendar, bookingType, setBookingType, showFrequency, setShowFrequency, setShowSelect, timevalue, setTimeValue, timeset, settimeSet, titleName, addTitleName, setPlayerDatas, playerDatas, playerDataList, setPlayerDataList, playerAllData, setPlayerAllData, handleShowCalendardata, handleCloseCalendardata, time, setTime }) => {
     const { Formik } = formik;
     const { setPricingRule, setPricingCost, pricingCost, facilitylist, costPricingValues, setCostPricingValues, pricingRule } = useContext(userdate);
-    const Booking = BookingType;
+    const Booking1 = BookingType;
+    const [Booking, setBooking] = useState("Player Booking");
     const weeks = FrequencyWeeks;
-    const [currentDate, setCurrentDate] = useState(moment());
     const baseurl = process.env.REACT_APP_BASEURL;
     const [startDate, setStartDate] = useState(null);
     const [endDate, setEndDate] = useState(null);
@@ -56,18 +60,10 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
     const centerids = localStorage.getItem("CurrentCenterId");
     const [Bookingshow, setBookingShow] = useState(false);
     const [bookingPreview, setbookingPreview] = useState(false);
-    const handleShowPreview = () => {
-        setbookingPreview(true);
-    }
-    const handleClosePreview = () => {
-        setbookingPreview(false);
-    }
-
-    const [selectedFacility, setSelectedFacility] = useState(null);
+    const [selectedFacility, setSelectedFacility] = useState("Tennis courts");
     const [showForm, setShowForm] = useState(false);
     const [tableShow, setTableShow] = useState(false);
     const [show, setShow] = useState(false);
-    // const [facilitiesListData, setFacilitiesListData] = useState([]);
     const [facilitiesListData, setFacilitiesListData] = useState([{ id: 'all', name: 'All Courts' }]);
     const [daysCheck, setDaysCheck] = useState([]);
     const [isEditable, setIsEditable] = useState(true);
@@ -83,16 +79,14 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
     const [Facilitie, setFacilitie] = useState("");
     const [calendarSpinner, setCalendarSpinner] = useState(true)
     const [calendarValue, setCalendarValue] = useState([])
-
-    // const searchApiAllCourt = "77552,97557,79351,113257,79352,123901,69455";
     const handleFacilitieChange = (event) => {
         setFacilitie(event.target.value);
     }
-    console.log(Facilitie, "fac");
     const [edit, setEdit] = useState({
         check: false,
         index: "",
     })
+
     const formattedStartDate = timevalue.startdate && data.starttime ? moment(`${timevalue.startdate} ${data.starttime}`).format("MMMM D, YYYY h:mm A") : "";
     const formattedEndDate = timeset.enddate && data.endtime ? moment(`${timeset.enddate} ${data.endtime}`).format("MMMM D, YYYY h:mm A") : "";
     const StartDate = moment.utc(`${timevalue.startdate} ${data.starttime}`).format();
@@ -115,7 +109,12 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
         facility: yup.string().required("facility is a required field"),
         pricingRule: yup.string().required("pricingRule is a required field"),
     });
-
+    const handleShowPreview = () => {
+        setbookingPreview(true);
+    }
+    const handleClosePreview = () => {
+        setbookingPreview(false);
+    }
     const handleShowPlayer = () => {
         setEdit(!edit.check);
         setPlayerShow(true);
@@ -123,7 +122,12 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
     const handleClosePlayer = () => {
         setPlayerShow(false);
         setPlayerSuccessfully(false)
+        setPlayerDataList({})
+        clearState();
     };
+    const clearState = () => {
+        setPlayerDataList({ FirstName: "", lastName: "", nameDiscloseCheck: false, sameAsPrimary: false, addFacilityCheck: "", addPricingCheck: "", cost: "" });
+    }
     const handleClose = () => setShow(false);
     const handleShow = () => setShow(true);
 
@@ -157,22 +161,21 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
             setAddPlayers(true);
             setTableShow(true);
             setPlayerAllData(values);
-            pricingRuleIds.current.push(values.pricingRuleId);
-            CostByPricing(values);
+
         } else {
             setButtonText('Save');
             setIsEditable(true);
         }
-        
+        pricingRuleIds.current.push(values.pricingRuleId);
+        CostByPricing(values);
     };
-    console.log(array,"array");
-    
 
     const handleSubmitPlayerList = (values: { FirstName: String; LastName: String; facility: String; cost: number; isChecked1: boolean; }) => {
         if (!edit.check) {
             setTableValuesShow(true);
             setPlayerShow(true);
             setPlayerSuccessfully(true);
+            pricingRuleIds.current.push(values.pricingRuleId);
             const updatedPlayerData = { ...values, cost: pricingCost };
             setPlayerDatas((prevPlayerDatas) => [...prevPlayerDatas, updatedPlayerData]);
             setArray(prevArray => {
@@ -182,8 +185,6 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                 }
                 return newArray;
             });
-            CostByPricing(values);
-            pricingRuleIds.current.push(values.pricingRuleId);
         } else {
             const updatedPlayerDatas = [...playerDatas];
             updatedPlayerDatas[edit.index] = {
@@ -196,20 +197,15 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                 const newArray = new Set(prevArray);
                 if (!newArray.has(values.pricingRuleId)) {
                     newArray.add(values.pricingRuleId);
+                    pricingRuleIds.current.splice(pricingRuleIds.current.indexOf(playerDatas.pricingRuleIds), 1, values.pricingRuleIds)
                 }
                 return newArray;
             });
-            CostByPricing(values);
-            pricingRuleIds.current.push(values.pricingRuleId);
             setPlayerDatas(updatedPlayerDatas);
             setPlayerSuccessfully(true);
         }
-        console.log(values,"values");
-        
+        CostByPricing(values);
     };
-    
-    
-    console.log(array, "arr");
 
     const [SpinnerShow, setSpinnerShow] = useState(false);
     const handleBookingClose = () => setBookingShow(false);
@@ -220,13 +216,16 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
             setSpinnerShow(false)
         }, 3000);
     }
-    const handleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-        setData({ ...data, [e.target.name]: e.target.value });
+    const handleChange = (e) => {
+        if (e && e.target.name) {
+            console.log("Event:", e.target.value);
+            setData({ ...data, [e.target.name]: e.target.value });
+        } else if (time) {
+            settime({ ...data, time: time });
+        }
+        setBooking(Booking1);
     }
-    console.log(data, "data");
-    const givenDate = moment(data.date);
     const nowDate = data.date ? moment(`${data.date}T${new Date().toLocaleTimeString()}Z`).utc() : moment();
-    console.log(nowDate, "nowdate");
     const StartDateApi = nowDate.isValid() ? nowDate.startOf('day').toISOString() : new Date().toISOString();
     const endDateApi = nowDate.isValid() ? nowDate.endOf('day').toISOString() : new Date().toISOString();
     const handleBookingTypeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -243,7 +242,6 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
     const handleChangeRule = (e: React.ChangeEvent<HTMLInputElement>, rule: never) => {
         setPricingRule(e.target.value)
         setPricingCost(rule.pricingRule.cost)
-        // setPricingRuleId(rule.pricingRule.id);
     }
     const handleStartDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const startDateValue = e.target.value;
@@ -252,12 +250,15 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
         if (bookingType === "false") {
             settimeSet({ ...timeset, enddate: startDateValue });
         }
+
     }
 
     const handleEndDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         settimeSet({ ...timeset, enddate: e.target.value });
         setEndDate(new Date(e.target.value));
     }
+    console.log(endDate, "end");
+
     const [error, setError] = useState(null);
 
     const Check = () => {
@@ -305,8 +306,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                 console.log(err);
             });
     }
-    console.log(userdata,"id");
-    
+
     useEffect(() => {
         Reservationfacilitytype();
     }, [])
@@ -328,7 +328,6 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
         setSelectFacilityId(selectedValue);
         setSelectedFacility(e?.target.selectedOptions[0].label);
     };
-    console.log(selectFacilityId, Facilitie, "selectid");
     const fetchFacilities = (selectFacilityId) => {
         axios.get(`${baseurl}/api/v1/facilities?sportId.equals=${selectFacilityId}&centerId.equals=${centerids}`)
             .then(response => {
@@ -416,7 +415,6 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
     const [eventsDatalist, setEventDataList] = useState([])
     const [events, setevents] = useState([]);
     const pricingrule = (facilityIds) => {
-        console.log(facilityIds, "id");
         setLoadingPricingRule(true);
         axios({
             method: "get",
@@ -430,7 +428,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                         facilityId: item.facility.id,
                     };
                 });
-           
+
             })
             .catch(err => {
                 console.log(err);
@@ -439,10 +437,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                 setLoadingPricingRule(false);
             });
     };
-    console.log(pricingRuleIds.current,"current");
-    
     const CostByPricing = (values: object) => {
-        console.log(values.pricingRuleId,array, "pricingid");
         axios({
             method: "get",
             url: `${baseurl}/api/v1/costByPricingRule?ids=${pricingRuleIds.current}&startTime=${StartDate}&endTime=${EndDate}&isMultiple=${bookingType}&daysList=${bookingType === "true" ? daysCheck.map(day => day + 1) : formattedDays}`
@@ -457,7 +452,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
     const searchApiAllCourt = "77552,97557,79351,113257,79352,123901,69455";
     const SearchApi = () => {
         setCalendarSpinner(true);
-        axios.get(`${baseurl}/api/v1/reservations?centerId.equals=${centerids}&start.greaterThanOrEqual=${StartDateApi === "Invalid date" ? new Date() : StartDateApi}&end.lessThanOrEqual=${endDateApi}&Id.in=${Facilitie === "All Court" ? searchApiAllCourt : Facilitie ? Facilitie == "All Court" ?FootBall  :  Facilitie: searchApiAllCourt}`)
+        axios.get(`${baseurl}/api/v1/reservations?centerId.equals=${centerids}&start.greaterThanOrEqual=${StartDateApi === "Invalid date" ? new Date() : StartDateApi}&end.lessThanOrEqual=${endDateApi}&Id.in=${Facilitie === "All Court" ? searchApiAllCourt : Facilitie ? Facilitie == "All Court" ? FootBall : Facilitie : searchApiAllCourt}`)
             .then(res => {
                 const searchApires = res.data.myresources;
                 const searchEvents = res.data.events;
@@ -483,7 +478,6 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                         end: moment(eventItem.end).tz(res?.data?.timezone?.name).utc()._d,
                     }));
                     setevents(eventdata);
-                    console.log(events, "event"); 
                 }
             })
             .catch(err => {
@@ -493,25 +487,25 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                 setCalendarSpinner(false);
             });
     };
-    
+
 
     useEffect(() => {
         setTimeout(() => {
             SearchApi()
         }, 3000)
     }, []);
-    useEffect(()=>{
+    useEffect(() => {
         setTimeout(() => {
             handleNavigate();
         }, 2000);
-    },[])
+    }, [])
     const handleproccedtoBook = () => {
         const reservations = {
             start: StartDate,
             end: EndDate,
             "reservation": {
                 "desc": "Test description",
-                "type": data.Booking,
+                "type": Booking === "player" ? "Player Booking" : Booking,
                 "notes": data.notes,
                 "title": `${selectedFacility} - ${playerAllData?.LastName}`,
                 "bgColour": `#ffff`,
@@ -538,8 +532,8 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                     "updatedBy": "303ebb60-7de0-4088-95bd-07052e722417"
                 }
             },
-            "day": [],
-            "isSingleBooking": bookingType === "Single booking" ? "Multiple Booking" : "Single booking",
+            "day": formattedDays,
+            "isSingleBooking": bookingType === "false" ? "Single booking" : "Multiple Booking",
             "facilityPricingDTO": {
                 "facility": {
                     "id": playerAllData.facilityId
@@ -586,6 +580,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                     });
             }, 2000);
         });
+        console.log(reservations, "resveration");
     };
 
     const handleEventClick = (event: any) => {
@@ -593,22 +588,20 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
         setCalendarValue(event);
     };
     const handleNavigate = (date, view, action) => {
-        console.log('handleNavigate triggered with:', date, view, action);
         let newDate;
         let endDate;
         if (action === 'PREV') {
             newDate = moment(date).subtract(1, 'days');
         } else if (action === 'NEXT') {
             newDate = moment(date).add(1, 'days');
-            endDate =moment(date).add(1,"days");
+            endDate = moment(date).add(1, "days");
         } else {
-            newDate = moment(); 
+            newDate = moment();
         }
-        const NavigatestartDate=moment(newDate).utc().format();
-        const NavigateEndDate=moment(newDate).add(1,"days").utc().format();
-        console.log(NavigatestartDate,NavigateEndDate,"start");
-        setCurrentDate(newDate);
-        axios.get(`${baseurl}/api/v1/reservations?centerId.equals=${centerids}&start.greaterThanOrEqual=${NavigatestartDate}&end.lessThanOrEqual=${NavigateEndDate}&Id.in=${Facilitie === "All Court" ?Facilitie  :  searchApiAllCourt}`)
+        const NavigatestartDate = moment(newDate).utc().format();
+        const NavigateEndDate = moment(newDate).add(1, "days").utc().format();
+        
+        axios.get(`${baseurl}/api/v1/reservations?centerId.equals=${centerids}&start.greaterThanOrEqual=${NavigatestartDate}&end.lessThanOrEqual=${NavigateEndDate}&Id.in=${Facilitie === "All Court" ? Facilitie : searchApiAllCourt}`)
             .then(response => {
                 console.log('API Response:', response.data);
             })
@@ -653,7 +646,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                     </Form.Select>
                                 </Col>
                                 <Col md={2} lg={2} xl={2} className="mt-2 ms-lg-4 ms-md-4 mt-2 ms-lg-4 ms-md-4 ">
-                                    <Form.Group controlId="formBasicEmail">
+                                    <Form.Group >
                                         <Form.Label>Date </Form.Label>
                                         <Form.Control type="date" name="date" value={data.date} onChange={(e) => handleChange(e)} />
                                     </Form.Group>
@@ -685,8 +678,6 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                 </p>
                                             </SkeletonTheme>
                                             :
-                                       
-
                                             <Calendar
                                                 localizer={localizer}
                                                 startAccessor="start"
@@ -711,10 +702,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                         style: style
                                                     };
                                                 }}
-                                                min={new Date().setHours(3, 0, 0)} 
-                                                max={new Date().setHours(17, 0, 0)} 
                                             />
-                                            
                                         }
                                     </div>
                                 </Fragment>
@@ -800,7 +788,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                         <Col lg={6} md={6} >
                                                             <Form.Label><span className="fw-medium ">Booking type <span className="text-danger">*</span></span></Form.Label>
                                                             <Form.Select value={data.Booking} className="form-control mt-2  " name="Booking" onChange={(e) => handleChange(e)}>
-                                                                {Booking.map((Booking) => {
+                                                                {Booking1.map((Booking) => {
                                                                     return <option value={Booking} >{Booking}</option>
                                                                 })
                                                                 }
@@ -844,7 +832,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                             {showFrequency && (
                                                                 <Col>
                                                                     <Form.Label>Frequency</Form.Label>
-                                                                    <Form.Select name="frequency" value={data.week} onChange={handleChange}>
+                                                                    <Form.Select name="frequency" value={data.week} onChange={(e) => handleChange(e)}>
                                                                         <option value="Weekly">{weeks}</option>
                                                                     </Form.Select>
                                                                 </Col>
@@ -858,8 +846,9 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                                 onChange={(e) => handleStartDateChange(e)}
                                                                 name="startdate"
                                                                 value={timevalue.startdate}
-                                                                min="2024-02-08"
+                                                                min={new Date()}
                                                             />
+
                                                         </Col>
                                                         <Col lg={3} md={3}> <Form.Label className="fw-medium mt-3">End date <span className="text-danger">*</span></Form.Label>
                                                             <Form.Control
@@ -869,12 +858,30 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                                 disabled={bookingType === "false"}
                                                                 onChange={(e) => handleEndDateChange(e)}
                                                             /></Col>
-                                                        <Col lg={3} md={3}><Form.Label className="fw-medium mt-3">Start time <span className="text-danger">*</span></Form.Label>
-                                                            <Form.Control type="time" onChange={(e) => handleChange(e)} name="starttime" disabled={timevalue === ''}></Form.Control>
-                                                        </Col>
-                                                        <Col lg={3} md={3}><Form.Label className="fw-medium mt-3"   >End time <span className="text-danger">*</span></Form.Label>
-                                                            <Form.Control type="time" onChange={(e) => handleChange(e)} name="endtime" disabled={timevalue === ''}></Form.Control>
-                                                        </Col>
+                                                        <Col>
+                                                        <Form.Label className="fw-medium mt-3">Start Time <span className="text-danger">*</span></Form.Label>
+                                                            <Form.Select className="custom-select" type="text" onChange={(e) => handleChange(e)} name="starttime"><Icon icon="carbon:time" />
+                                                                {time1.map((time) => {
+                                                                    return (
+
+                                                                        <option disabled={timevalue === ''} value={time}>{time} </option>
+                                                                    )
+                                                                })
+                                                                }
+                                                            </Form.Select>
+                                                            </Col>
+                                                        <Col>
+                                                        <Form.Label className="fw-medium mt-3"   >End Time <span className="text-danger">*</span></Form.Label>
+                                                            <Form.Select className="custom-select" type="text" onChange={(e) => handleChange(e)} name="endtime"  >
+                                                                {time1.map((time) => {
+                                                                    return (
+
+                                                                        <option disabled={timevalue === ''} value={time}>{time}<Icon icon="carbon:time" /></option>
+                                                                    )
+                                                                })
+                                                                }
+                                                            </Form.Select>
+                                                            </Col>
                                                     </Row>
                                                     <div>
                                                         {startDate && endDate && (
@@ -911,158 +918,143 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                         }
                                                     </div>
                                                     <div>
-                                                        {/* {showForm && ( */}
-                                                        <div>
-                                                            <p className="fw-medium mt-3 fs-5">Player details </p>
-                                                            <Formik
-                                                                validationSchema={schema}
-                                                                onSubmit={handleFormikSubmit}
-                                                                initialValues={{
-                                                                    FirstName: '',
-                                                                    LastName: '',
-                                                                    Mobile: '',
-                                                                    EmailAddress: '',
-                                                                    facility: '',
-                                                                    pricingRule: '',
-                                                                    CostPricing: "",
-                                                                    facilityId: "",
-                                                                    pricingRuleId: "",
-                                                                }
-                                                                }
-                                                            >
-                                                                {({ handleSubmit, handleChange, values, touched, errors, setFieldValue }) => (
-                                                                    < Form noValidate onSubmit={handleSubmit}>
-                                                                        <Row>
-                                                                            <Col lg={6}>
-                                                                                <Form.Label>First name <span className="text-danger">*</span></Form.Label>
-                                                                                <Form.Control
-                                                                                    type="text"
-                                                                                    onChange={handleChange}
-                                                                                    name="FirstName"
-                                                                                    value={values.FirstName}
-                                                                                    isInvalid={!!errors.FirstName && touched.FirstName}
-                                                                                    disabled={!isEditable}
-                                                                                />
-                                                                                <formik.ErrorMessage name="FirstName" component="div" className="text-danger" />
+                                                        {showForm && (
+                                                            <div>
+                                                                <p className="fw-medium mt-3 fs-5">Player details </p>
+                                                                <Formik
+                                                                    validationSchema={schema}
+                                                                    onSubmit={handleFormikSubmit}
+                                                                    initialValues={{
+                                                                        FirstName: '',
+                                                                        LastName: '',
+                                                                        Mobile: '',
+                                                                        EmailAddress: '',
+                                                                        facility: '',
+                                                                        pricingRule: '',
+                                                                        pricingCost: "",
+                                                                        facilityId: "",
+                                                                        pricingRuleId: "",
+                                                                    }
+                                                                    }
+                                                                >
+                                                                    {({ handleSubmit, handleChange, values, touched, errors, setFieldValue }) => (
+                                                                        < Form noValidate onSubmit={handleSubmit}>
+                                                                            <Row>
+                                                                                <Col lg={6}>
+                                                                                    <Form.Label>First name <span className="text-danger">*</span></Form.Label>
+                                                                                    <Form.Control
+                                                                                        type="text"
+                                                                                        onChange={handleChange}
+                                                                                        name="FirstName"
+                                                                                        value={values.FirstName}
+                                                                                        disabled={!isEditable}
+                                                                                    />
+                                                                                    <formik.ErrorMessage name="FirstName" component="div" className="text-danger" />
 
-                                                                            </Col>
-                                                                            <Col lg={6}>
-                                                                                <Form.Label>Last name <span className="text-danger">*</span></Form.Label>
-                                                                                <Form.Control
-                                                                                    type="text"
-                                                                                    onChange={handleChange}
-                                                                                    name="LastName"
-                                                                                    value={values.LastName}
-                                                                                    isInvalid={!!errors.LastName && touched.LastName}
-                                                                                    disabled={!isEditable}
-                                                                                />
+                                                                                </Col>
+                                                                                <Col lg={6}>
+                                                                                    <Form.Label>Last name <span className="text-danger">*</span></Form.Label>
+                                                                                    <Form.Control
+                                                                                        type="text"
+                                                                                        onChange={handleChange}
+                                                                                        name="LastName"
+                                                                                        value={values.LastName}
+                                                                                        disabled={!isEditable}
+                                                                                    />
 
-                                                                                <formik.ErrorMessage name="LastName" component="div" className="text-danger" />
+                                                                                    <formik.ErrorMessage name="LastName" component="div" className="text-danger" />
 
-                                                                            </Col>
-                                                                        </Row>
-                                                                        <Row>
-                                                                            <Col lg={6}>
-                                                                                <Form.Label>Mobile no <span className="text-danger">*</span> </Form.Label>
-                                                                                <Form.Control
-                                                                                    type="text"
-                                                                                    onChange={handleChange}
-                                                                                    name="Mobile"
-                                                                                    value={values.Mobile}
-                                                                                    isInvalid={!!errors.Mobile && touched.Mobile}
-                                                                                    disabled={!isEditable}
-                                                                                />
+                                                                                </Col>
+                                                                            </Row>
+                                                                            <Row>
+                                                                                <Col lg={6}>
+                                                                                    <Form.Label>Mobile no <span className="text-danger">*</span> </Form.Label>
+                                                                                    <Form.Control
+                                                                                        type="text"
+                                                                                        onChange={handleChange}
+                                                                                        name="Mobile"
+                                                                                        value={values.Mobile}
+                                                                                        disabled={!isEditable}
+                                                                                    />
 
-                                                                                <formik.ErrorMessage name="Mobile" component="div" className="text-danger" />
-                                                                            </Col>
-                                                                            <Col lg={6}>
-                                                                                <Form.Label>Email address <span className="text-danger">*</span></Form.Label>
-                                                                                <Form.Control
-                                                                                    type="email"
-                                                                                    onChange={handleChange}
-                                                                                    name="EmailAddress"
-                                                                                    value={values.EmailAddress}
-                                                                                    isInvalid={!!errors.EmailAddress && touched.EmailAddress}
-                                                                                    disabled={!isEditable}
-                                                                                />
-                                                                                <formik.ErrorMessage name="EmailAddress" component="div" className="text-danger" />
-                                                                            </Col>
-                                                                        </Row>
-                                                                        <Row>
-                                                                            <Col>
-                                                                                <Form.Label>Facility <span className="text-danger">*</span></Form.Label>
-                                                                                <div className="border pricingruleshight overflow-y-scroll p-2">
-                                                                                    {facilitiesListData.map((facility, index) => (
-                                                                                        <div key={index} className="form-check mt-2">
-                                                                                            <input
-                                                                                                className="form-check-input"
-                                                                                                type="radio"
-                                                                                                name="facility"
-                                                                                                id={`facility${index}`}
-                                                                                                value={facility.name}
-                                                                                                onClick={() => { pricingrule(facility.id) }}
-                                                                                                onChange={() => { handleChange({ target: { name: 'facility', value: facility?.name } }); setFieldValue('facilityId', facility?.id) }}
-                                                                                                checked={values.facility === facility.name}
-                                                                                                isInvalid={!!errors.facility && touched.facility}
-                                                                                                disabled={!isEditable}
-                                                                                            />
-                                                                                            <Form.Label className="form-check-label" htmlFor={`facility${index}`} isInvalid={!!errors.facility && touched.facility} >
-                                                                                                {/* <input type="radio">{facility.name}</input>  */}
-                                                                                                {facility.name}
-                                                                                            </Form.Label>
-                                                                                        </div>
-                                                                                    ))}
-                                                                                </div>
-                                                                                <formik.ErrorMessage name="facility" component="div" className="text-danger" />
-                                                                            </Col>
-                                                                            <Col>
-                                                                                <Form.Label>Pricing rule <span className="text-danger">*</span></Form.Label>
-                                                                                <div className="border pricingruleshight overflow-y-scroll p-2">
-                                                                                    {loadingPricingRule && <Spinner animation="border" variant="danger" className="fs-4" />}
-                                                                                    {pricingRules.map((rule, index) => (
-                                                                                        <div key={index}>
-                                                                                            <input
-                                                                                                type="radio"
-                                                                                                name="pricingRule"
-                                                                                                value={rule.pricingRule.ruleName}
-                                                                                                onChange={(e) => { handleChangeRule(e, rule); setFieldValue("pricingRuleId", rule.pricingRule.id) }}
-                                                                                                checked={values.pricingRule === rule.pricingRule.ruleName}
-                                                                                                onClick={handleChange}
-                                                                                                isInvalid={!!errors.pricingRule && touched.pricingRule}
-                                                                                                disabled={!isEditable}
-                                                                                            />
-                                                                                            <label>
-                                                                                                {rule.pricingRule.ruleName}
-                                                                                            </label>
+                                                                                    <formik.ErrorMessage name="Mobile" component="div" className="text-danger" />
+                                                                                </Col>
+                                                                                <Col lg={6}>
+                                                                                    <Form.Label>Email address <span className="text-danger">*</span></Form.Label>
+                                                                                    <Form.Control
+                                                                                        type="email"
+                                                                                        onChange={handleChange}
+                                                                                        name="EmailAddress"
+                                                                                        value={values.EmailAddress}
 
-                                                                                        </div>
-                                                                                    ))}
-                                                                                </div>
-                                                                                <formik.ErrorMessage name="pricingRule" component="div" className="text-danger" />
-                                                                            </Col>
-                                                                        </Row>
-                                                                        <div className="mt-3 d-flex justify-content-between mb-2">
-                                                                            <Button variant="danger" onClick={handleShowPlayer}>Add Player</Button>
-                                                                            <Button variant={buttonText === "Edit" ? "warning" : "success"} type="submit" >{buttonText}</Button>
-                                                                        </div>
-                                                                    </Form>
-                                                                )}
-                                                            </Formik>
-                                                        </div>
-                                                        {/* )} */}
-                                                    </div>
-                                                    <div>
-                                                        {/* {addPlayers && */}
-                                                        <>
-                                                            {/* <div className="mt-5">
-                                                                <Button variant="danger" onClick={handleShowPlayer}>Add Player</Button>
-                                                            </div> */}
-                                                        </>
-                                                        {/* } */}
+                                                                                        disabled={!isEditable}
+                                                                                    />
+                                                                                    <formik.ErrorMessage name="EmailAddress" component="div" className="text-danger" />
+                                                                                </Col>
+                                                                            </Row>
+                                                                            <Row>
+                                                                                <Col>
+                                                                                    <Form.Label>Facility <span className="text-danger">*</span></Form.Label>
+                                                                                    <div className="border pricingruleshight overflow-y-scroll p-2">
+                                                                                        {facilitiesListData.map((facility, index) => (
+                                                                                            <div key={index} className="form-check mt-2">
+                                                                                                <input
+                                                                                                    className="form-check-input"
+                                                                                                    type="radio"
+                                                                                                    name="facility"
+                                                                                                    id={`facility${index}`}
+                                                                                                    value={facility.name}
+                                                                                                    onClick={() => { pricingrule(facility.id) }}
+                                                                                                    onChange={() => { handleChange({ target: { name: 'facility', value: facility?.name } }); setFieldValue('facilityId', facility?.id) }}
+                                                                                                    checked={values.facility === facility.name}
+                                                                                                    disabled={!isEditable}
+                                                                                                />
+                                                                                                <Form.Label className="form-check-label" htmlFor={`facility${index}`} isInvalid={!!errors.facility && touched.facility} >
+                                                                                                    {facility.name}
+                                                                                                </Form.Label>
+                                                                                            </div>
+                                                                                        ))}
+                                                                                    </div>
+                                                                                    <formik.ErrorMessage name="facility" component="div" className="text-danger" />
+                                                                                </Col>
+                                                                                <Col>
+                                                                                    <Form.Label>Pricing rule <span className="text-danger">*</span></Form.Label>
+                                                                                    <div className="border pricingruleshight overflow-y-scroll p-2">
+                                                                                        {loadingPricingRule && <Spinner animation="border" variant="danger" className="fs-4" />}
+                                                                                        {pricingRules.map((rule, index) => (
+                                                                                            <div key={index}>
+                                                                                                <input
+                                                                                                    type="radio"
+                                                                                                    name="pricingRule"
+                                                                                                    value={rule.pricingRule.ruleName}
+                                                                                                    onChange={(e) => { handleChangeRule(e, rule); setFieldValue("pricingRuleId", rule.pricingRule.id); setFieldValue("CostPricing", rule.pricingRule.cost) }}
+                                                                                                    checked={values.pricingRule === rule.pricingRule.ruleName}
+                                                                                                    onClick={handleChange}
+                                                                                                    disabled={!isEditable}
+                                                                                                />
+                                                                                                <label>
+                                                                                                    {rule.pricingRule.ruleName}
+                                                                                                </label>
+                                                                                            </div>
+                                                                                        ))}
+                                                                                    </div>
+
+                                                                                    <formik.ErrorMessage name="pricingRule" component="div" className="text-danger" />
+                                                                                </Col>
+                                                                            </Row>
+                                                                            <div className="mt-3 d-flex justify-content-between mb-2">
+                                                                                <Button variant="danger" onClick={handleShowPlayer}>Add Player</Button>
+                                                                                <Button variant={buttonText === "Edit" ? "warning" : "success"} type="submit" >{buttonText}</Button>
+                                                                            </div>
+                                                                        </Form>
+                                                                    )}
+                                                                </Formik>
+                                                            </div>
+                                                        )}
                                                     </div>
                                                     <div>
                                                         {tableValuesShow &&
-                                                            <PlayerTable handleShowPlayer={handleShowPlayer} playerDataList={playerDataList} playerDatas={playerDatas} setPlayerDatas={setPlayerDatas} setPlayerEditData={setPlayerEditData} playerEditData={playerEditData} edit={edit} setEdit={setEdit} array={array} setArray={setArray} />
+                                                            <PlayerTable handleShowPlayer={handleShowPlayer} playerDataList={playerDataList} playerDatas={playerDatas} setPlayerDatas={setPlayerDatas} setPlayerEditData={setPlayerEditData} playerEditData={playerEditData} edit={edit} setEdit={setEdit} array={array} setArray={setArray} pricingRuleIds={pricingRuleIds} CostByPricing={CostByPricing} />
                                                         }
                                                     </div>
 
@@ -1073,14 +1065,14 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                                 placeholder="Leave a comment here"
                                                                 style={{ height: '100px' }}
                                                                 name="Notes"
-                                                                onChange={handleChange}
+                                                                onChange={(e) => handleChange(e)}
                                                             />
                                                         </FloatingLabel>
                                                     </Col>
                                                 </Col>
                                                 <Col className="border border-2">
                                                     <span className="fs-5">Booking type</span>
-                                                    <p className="fw-medium mt-3 " >{data.Booking=== "Player" ? "Player Booking" :data.Booking}</p>
+                                                    <p className="fw-medium mt-3 " >{data.Booking === "player" ? "Player Booking" : data.Booking}</p>
                                                     <hr></hr>
                                                     <div>
                                                         <p >Start date and time</p>
@@ -1091,7 +1083,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                     </div>
                                                     <div>
                                                         <p className="fs-5">Facility type</p>
-                                                        <p className="fw-medium ">{selectedFacility}</p>
+                                                        <p className="fw-medium ">{selectedFacility === "Tennis court" ? "Tennis court" : selectedFacility}</p>
                                                         <hr></hr>
                                                     </div>
                                                     <div >
@@ -1123,7 +1115,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                     pricingRule: playerDatas.pricingRule,
                                                     cost: playerDatas.cost,
                                                     sameAsPrimary: playerDataList.sameAsPrimary,
-                                                    pricingRuleId:"",
+                                                    pricingRuleId: "",
                                                 }}
                                                 enableReinitialize={true}
                                             >
@@ -1170,7 +1162,7 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                                 setFieldValue("facility", playerAllData.facility)
                                                                 setFieldValue("pricingRule", playerAllData.pricingRule)
                                                                 setFieldValue("cost", playerAllData.CostPricing);
-                                                                setFieldValue('pricingRuleId',playerAllData.pricingRuleId)
+                                                                setFieldValue('pricingRuleId', playerAllData.pricingRuleId)
                                                             }}
                                                         />
                                                         <Row>
@@ -1263,15 +1255,15 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                                         />
                                                                     )} */}
                                                                 </div>
-                                                                <p className="fw-bold text-center mt-2">{selectedFacility}</p>
+                                                                <p className="fw-bold text-center mt-2">{selectedFacility === "Tennis courts" ? "Tennis court" : selectedFacility}</p>
                                                                 <hr></hr>
                                                                 <Col>
                                                                     <Form.Label className="fs-5 text-secondary mt-2">Booking Type</Form.Label>
-                                                                    <p className="fw-bold fs-5" >{data.Booking=== "Player" ? "Player Booking" :data.Booking}</p>
+                                                                    <p className="fw-bold fs-5" >{data.Booking === "player" ? "Player Booking" : data.Booking}</p>
                                                                 </Col>
                                                                 <Col>
                                                                     <Form.Label className="fs-5 text-secondary mt-2">facliity Type</Form.Label>
-                                                                    <p className="fw-bold fs-5">{selectedFacility}</p>
+                                                                    <p className="fw-bold fs-5">{selectedFacility === "Tennis courts" ? "Tennis court" : selectedFacility}</p>
                                                                 </Col>
                                                                 <Col>
                                                                     <Form.Label className="fs-5 text-secondary mt-2">Booking Occurrence</Form.Label>
@@ -1324,22 +1316,22 @@ const Reservation: React.FC<userData> = ({ data, setData, showDataCalendar, setS
                                                                 />
                                                             )} */}
                                                             </div>
-                                                           
+
                                                             <p>{facilitylist}</p>
                                                         </div>
                                                         <div className="border p-3">
                                                             <Row>
                                                                 <Col>
                                                                     <Form.Label>Booking Type</Form.Label>
-                                                                    <p className="fw-bold fs-5" >{data.Booking=== "Player" ? "Player Booking" :data.Booking}</p>
+                                                                    <p className="fw-bold fs-5" >{data.Booking === "player" ? "Player Booking" : data.Booking}</p>
                                                                 </Col>
                                                                 <Col>
                                                                     <Form.Label>facliity Type</Form.Label>
-                                                                    <p className="fw-bold fs-5">{selectedFacility}</p>
+                                                                    <p className="fw-bold fs-5">{selectedFacility === "Tennis courts" ? "Tennis court" : selectedFacility}</p>
                                                                 </Col>
                                                                 <Col>
                                                                     <Form.Label>Booking Occurance</Form.Label>
-                                                                    <p className="fw-bold fs-5">Single Booking</p>
+                                                                    <p className="fw-bold fs-5">{bookingType === "false" ? "Single booking" : "Multiple Booking"}</p>
                                                                 </Col>
                                                             </Row>
                                                             <Row>

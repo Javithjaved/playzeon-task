@@ -117,13 +117,13 @@ const LoginPage: React.FC = ({ setIsSignedIn }) => {
                                             <Col className="text-end">
                                                 <p className="text-danger"> Forgot Password ?</p></Col>
                                             <Col >
-                                                <Button className="w-100 " variant="danger" onClick={(e: any) => handleSubmit(e)}>Sign in</Button>
+                                                <Button className="w-100 fs-5" variant="danger"  onClick={(e: any) => handleSubmit(e)}>Sign in</Button>
                                             </Col>
-                                            <div>
-                                                <Row>
-                                                    <Col><p className="mt-3 mb-2" >Don't have an account?</p> <p className="text-danger fw-bold">Sign up</p></Col>
+                                            <div className="flex-row justify-content-between">
+                                               <Row>
+                                               <Col><p className="mt-3 mb-2" >Don't have an account?</p> <p className="text-danger fw-bold">Sign up</p></Col>
                                                     <Col><p className="p-0 mb-2 mt-3 ">Are you a sports organization?</p> <p className="text-danger fw-bold">Partner with us</p></Col>
-                                                </Row>
+                                               </Row>
                                             </div>
                                         </div>
                                     </Col>

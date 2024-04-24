@@ -10,7 +10,7 @@ const ReservationTable = ({ playerAllData, costPricingValues, playerDatas }) => 
         <>
             <p className="fs-5 fw-medium">Player's Facility and pricing details   <Badge bg="danger">{playerDatas.length+1}</Badge></p>
           
-            <Table striped bordered hover variant="light" responsive>
+            <Table striped bordered hover variant="light" responsive className='over'>
                 <thead>
                     <tr>
                         <th>Name</th>
@@ -25,7 +25,7 @@ const ReservationTable = ({ playerAllData, costPricingValues, playerDatas }) => 
                             <td>{playerAllData.FirstName} </td>
                             <td>{playerAllData.facility}</td>
                             <td>{playerAllData.pricingRule}</td>
-                            <td className='fw-bold'>$ {pricingCost}</td>
+                            <td className='fw-bold'>$ {playerAllData.CostPricing}</td>
                         </tr>
                     )}
                     {Array.isArray(playerDatas) && playerDatas.map((player, index) => {
